@@ -301,9 +301,11 @@ kubectl -n kube-system logs deploy/traefik --since=5m
   to read**: that is why the follow started first. Stop it with `kill %1`.
 - `--previous` shows the log of the container's previous run (after a crash/restart); it errors
   if the container never restarted.
-- Traefik is the front door. While the app was at 0 replicas, k3s's Traefik logs
-  `Skipping service: no endpoints found` for the workbench service: the request reached Traefik,
-  which had nowhere to send it.
+- Traefik is the front door. While the app was at 0 replicas, Traefik answered
+  `503 no available server` (the probe's `probe_http_status_code` reads 503): the request reached
+  Traefik, which had nowhere to send it. Traefik writes an error to its own log
+  (`kubectl -n kube-system logs deploy/traefik --since=5m`) when its configuration breaks, e.g.
+  `Error while reading basic auth middleware … secret 'workbench/workbench-basic-auth' not found`.
 
 ### 13. Cost
 
