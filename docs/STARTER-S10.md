@@ -1,43 +1,71 @@
-# S10 starter increment — `starter-s10-v1.0.0`
+# S10 starter increment — `starter-s10-v1.5.0`
 
-**Ref:** `starter-s10-v1.0.0` (annotated tag, descendant of `starter-s09-v1.0.0`). Immutable:
-fixes ship as a new tag, never by moving this one.
+**Ref:** `starter-s10-v1.5.0` (annotated tag, descendant of `starter-s10-v1.4.0`). Immutable:
+fixes ship as a new tag, never by moving an existing one.
 
 ## Import
 
 ```bash
 git fetch upstream --tags
-git merge starter-s10-v1.0.0 -m "chore: import S10 starter"
+git merge starter-s10-v1.5.0 -m "chore: import S10 starter"
 git push origin main
 ```
 
-An ordinary merge that only **adds** monitoring files. Your `my-values.yaml`,
-`.github/workflows/deploy.yml`, `JOURNAL.md`, `evidence/**`, `infra/`, chart, Compose and
-`pi-config/` are untouched. Retained-file check (instructor): `esade-devops
-scripts/check-starter-inventory.py --retained-check <repo> <before> <after>`.
+An ordinary merge of monitoring files. Your `my-values.yaml`, `.github/workflows/deploy.yml`,
+`JOURNAL.md`, `evidence/**`, `infra/`, chart, Compose and `pi-config/` are untouched. If you had
+already edited `workbenchProbe.url` in `monitoring/prometheus-values.yaml`, Git may report a
+conflict on that line: keep your own `https://wb.aNNN.dbai24.i40sys.com/` URL.
+
+## What changed since `starter-s10-v1.4.0`
+
+- **Plain commands instead of helper scripts.** `scripts/install-monitoring.sh`,
+  `scripts/loadgen.sh` and `scripts/set-workbench-credentials.sh` are removed. The runbook now
+  shows every step as a visible command, one per line: `kubectl create secret` for the probe
+  credentials, three `helm install` commands (`helm upgrade` to repeat, recover or change values),
+  a `curl` loop for UI load, and `kubectl create secret ... --dry-run=client -o yaml | kubectl
+  apply -f -` for password rotation.
+- **Image pins are inline** in `monitoring/prometheus-values.yaml`, `blackbox-values.yaml` and
+  `grafana-values.yaml` (same `ghcr.io/oriolrius` mirrors, same tags and digests as before), so a
+  plain `helm install --values` installs exactly the course images. Do not change those lines.
+- **`workbenchProbe.url`** defaults to the placeholder `https://wb.aNNN.dbai24.i40sys.com/`: you
+  replace `aNNN` with your id before installing.
+- **Grafana memory limit 768Mi** (was 384Mi, which was OOMKilled by the full dashboard).
+- **Qdrant metrics:** METRICS.md documents the histogram `rest_responses_duration_seconds`
+  (p95 with `histogram_quantile`) next to the average gauge, and explains that the
+  `rest_responses_*` families exist only after the first counted request and vanish on every
+  Qdrant restart.
+- **Seed position:** `qdrant-load.py --seed` now runs at the end of block A, after the Qdrant
+  annotations (applied with the one-writer upgrade: scale Qdrant to 0, wait, `helm upgrade`) and
+  the Targets check. The LOAD FEST runs only `--queries`.
+- **UI load over HTTPS only**, reusing the `WB_USER`/`WB_PASSWORD` shell variables, so the
+  password never lands in shell history.
+- **Student budget path:** you create the $25 / 80 % ACTUAL Budget in the AWS web console and read
+  your month-to-date cost in Cost Explorer, then with `aws ce get-cost-and-usage`. Evidence is
+  `evidence/s10/04-budget.png`.
+- **Dashboard handout:** five panels with exact queries and units, two "why" questions, the
+  homework node panel and the evidence file names.
 
 ## Provided (instructor-owned)
 
 | Path | What |
 |---|---|
-| `monitoring/prometheus-values.yaml` | Prometheus (7d, 8Gi PVC, 15s scrape, node-exporter, kube-state-metrics, cAdvisor), the `workbench-probe` job and the **`WorkbenchDown`** rule (`probe_success == 0` for 2m, severity `page`; no Alertmanager) |
-| `monitoring/blackbox-values.yaml` | module `workbench_authenticated` (basic-auth **file paths** only) |
-| `monitoring/grafana-values.yaml` | Grafana, datasource `prometheus-server.monitoring.svc.cluster.local`, 1Gi PVC, ClusterIP only |
-| `scripts/install-monitoring.sh` + `scripts/monitoring-inventory.py` | pinned, idempotent install with an inventory gate + probe-Secret preflight |
-| `scripts/set-workbench-credentials.sh` | one credential → ingress htpasswd + probe files (+ Grafana copy), never logged |
-| `scripts/qdrant-load.py` + `monitoring/pyproject.toml` + `monitoring/uv.lock` | synthetic `monitoring_demo` workload (no embeddings, no key) |
-| `scripts/loadgen.sh` | bounded authenticated UI load |
-| `monitoring/README.md`, `METRICS.md`, `DASHBOARD_HANDOUT.md`, `COST.md` | runbook, metric handout, dashboard recipes, cost |
-| `course-artifacts.yaml` | adds the `monitoring:` section + chart/image records to the S9 manifest |
+| `monitoring/prometheus-values.yaml` | Prometheus (7d, 8Gi PVC, 15s scrape, node-exporter, kube-state-metrics, cAdvisor), the `workbench-probe` job, certificate scrape job and the **`WorkbenchDown`** rule (`probe_success == 0` for 2m, severity `page`; no Alertmanager); inline image pins |
+| `monitoring/blackbox-values.yaml` | module `workbench_authenticated` (HTTPS, verified certificate, basic-auth **file paths** only); inline image pin |
+| `monitoring/grafana-values.yaml` | Grafana, datasource `prometheus-server.monitoring.svc.cluster.local`, 1Gi PVC, ClusterIP only, 768Mi limit; inline image pin |
+| `scripts/qdrant-load.py` + `monitoring/pyproject.toml` + `monitoring/uv.lock` | synthetic `monitoring_demo` workload (`--seed`, `--queries N`, `--cleanup`; no embeddings, no key) |
+| `monitoring/README.md` | the lab runbook, in lab order |
+| `monitoring/METRICS.md`, `DASHBOARD_HANDOUT.md`, `COST.md`, `DNS_TLS.md` | metric handout, dashboard recipes and evidence, cost and Budget, HTTPS diagnostics |
+| `scripts/monitoring-inventory.py` | instructor gate: inline pins match `course-artifacts.yaml`, every rendered image is an approved mirror |
+| `course-artifacts.yaml` | the `monitoring:` section + chart/image records |
 
-Input revisions: charts prometheus-community/prometheus 29.33.0, prometheus-blackbox-exporter
-11.18.0, grafana-community/grafana 13.2.5; six digest-pinned `ghcr.io/oriolrius` mirrors (see
-`course-artifacts.yaml`); workbench chart 0.2.0 (from S9, Qdrant v1.15.5; starter v1.2.0 carries chart 0.2.1, see docs/STARTER-S09.md); ec2-console
-`operations-0.2.0`; gateway `course-chat` (nan.builders).
+Charts: prometheus-community/prometheus 29.33.0, prometheus-community/prometheus-blackbox-exporter
+11.18.0, grafana-community/grafana 13.2.5; six `ghcr.io/oriolrius` mirrors fixed by tag and
+digest; workbench chart 0.3.0 from S9 (Qdrant v1.15.5).
 
 ## You author in S10 (never shipped)
 
 - The Qdrant scrape annotations in **your** `my-values.yaml` (`qdrant.podAnnotations`).
-- Your dashboard, exported to `monitoring/dashboards/workbench.json`.
-- The homework Grafana route values (README §8) and the node-saturation panel.
+- Your probe URL in `monitoring/prometheus-values.yaml`.
+- Your dashboard, exported to `monitoring/dashboards/workbench.json`, and the node-saturation panel.
 - Evidence under `evidence/s10/` (exact names in `monitoring/DASHBOARD_HANDOUT.md`) and your journal.
+- Optional: the public-Grafana route values (`monitoring/README.md`, optional extension).

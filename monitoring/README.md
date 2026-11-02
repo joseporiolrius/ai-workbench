@@ -1,112 +1,145 @@
 # S10 monitoring — runbook
 
-DNS/HTTPS diagnostics, expiry and renewal panels, shared-service ownership and
-the bounded qualification procedure are in [DNS_TLS.md](DNS_TLS.md).
+Three **independent** Helm releases in namespace `monitoring` watch your S9 workbench
+(`workbench` namespace: pi-web-ui + Qdrant behind Traefik basic-auth and HTTPS):
 
-Three **independent** Helm releases in namespace `monitoring` watch the S9 workbench
-(`workbench` namespace, pi-web-ui + Qdrant behind Traefik basic-auth):
-
-| Release | Chart (pinned) | What it does |
+| Release | Chart and version | What it does |
 |---|---|---|
 | `prometheus` | prometheus-community/prometheus **29.33.0** (Prometheus v3.14.0) | scrapes kubelet/cAdvisor, node-exporter, kube-state-metrics, annotated pods (Qdrant) and the `workbench-probe` job; holds the `WorkbenchDown` rule; 7d retention on an 8Gi PVC |
-| `blackbox` | prometheus-community/prometheus-blackbox-exporter **11.18.0** (v0.28.0) | module `workbench_authenticated`: calls the workbench URL **through Traefik with the basic-auth user** |
-| `grafana` | grafana-community/grafana **13.2.5** (Grafana 13.2.2) | dashboards; datasource `http://prometheus-server.monitoring.svc.cluster.local`; 1Gi PVC |
+| `blackbox` | prometheus-community/prometheus-blackbox-exporter **11.18.0** (v0.28.0) | module `workbench_authenticated`: calls your HTTPS workbench URL **through Traefik with the basic-auth user** |
+| `grafana` | grafana-community/grafana **13.2.5** (Grafana 13.2.2) | dashboards; datasource `http://prometheus-server.monitoring.svc.cluster.local`; 1Gi PVC; 768Mi memory limit |
 
 Not installed, on purpose: Prometheus Operator / `ServiceMonitor` CRDs, Alertmanager (no
 notification routing), Pushgateway, Loki. `kube-prometheus-stack` is **not** used.
 
-Every chart version and image pin lives in [`../course-artifacts.yaml`](../course-artifacts.yaml).
-All six images are `ghcr.io/oriolrius/*` mirrors pinned by tag **and** digest; the installer
-refuses to run if any pin is missing or any rendered image is not one of them.
+Every image is written inside the three values files as a `ghcr.io/oriolrius/*` mirror fixed by
+tag **and** digest. Do not change those lines: they are why every student runs the same software.
+
+Related handouts: [METRICS.md](METRICS.md) (every metric and how to debug an empty panel),
+[DASHBOARD_HANDOUT.md](DASHBOARD_HANDOUT.md) (the panels you build), [COST.md](COST.md) (gateway
+spend, AWS cost, Budget), [DNS_TLS.md](DNS_TLS.md) (HTTPS and certificate diagnostics).
+
+Run everything on the VM, from the root of your ai-workbench repository, unless a step says
+**laptop**. Keep several terminals open: port-forwards run in the foreground until you press Ctrl+C.
 
 ---
 
-## 1. Probe credentials (do this first)
+## Block A — install, connect, discover
 
-The probe uses the **same** user as your S9 ingress. One credential, three Secrets, always
-written together by one script:
+### 1. Probe credentials (first)
+
+The probe logs in with the **same** user as your S9 ingress. Create the namespace and the probe
+Secret. `read -s` keeps the password off the screen and out of your shell history:
+
+```bash
+kubectl create namespace monitoring
+read -rp "Workbench username: " WB_USER
+read -rsp "Workbench password: " WB_PASSWORD
+kubectl -n monitoring create secret generic workbench-probe-auth --from-literal=username="$WB_USER" --from-literal=password="$WB_PASSWORD"
+```
 
 | Secret | Keys | Read by |
 |---|---|---|
-| `workbench/workbench-basic-auth` | `users` (bcrypt htpasswd) | Traefik (S9 ingress) |
+| `workbench/workbench-basic-auth` (from S9) | `users` (bcrypt htpasswd) | Traefik |
 | `monitoring/workbench-probe-auth` | `username`, `password` | blackbox, mounted read-only at `/etc/blackbox/auth/` |
-| `monitoring/grafana-basic-auth` | `users` (same htpasswd) | Traefik, only for the homework Grafana route |
+
+`monitoring/blackbox-values.yaml` contains **file paths only** (`username_file`/`password_file`),
+never the values. Keep `WB_USER`/`WB_PASSWORD` in this shell: the UI load in the LOAD FEST
+reuses them.
+
+### 2. Tell Prometheus your workbench URL
 
 ```bash
-sudo apt-get install -y apache2-utils          # htpasswd, as in S9
-./scripts/set-workbench-credentials.sh         # prompts: username, password (hidden, twice)
+nano monitoring/prometheus-values.yaml      # workbenchProbe.url: your https://wb.aNNN.dbai24.i40sys.com/
 ```
 
-The script writes the values only into a `0700` temp dir (umask 077), passes them to
-`kubectl` as files, and shreds the dir on exit. Nothing goes on a command line, into your
-shell history, into Git or into the output. `monitoring/blackbox-values.yaml` contains **paths
-only** (`username_file`/`password_file`).
+Replace `aNNN` with your own id (the host of your S9 Ingress). It must be `https://`: the probe
+never sends your password over plain HTTP. The URL is not a secret; you may commit this change.
 
-**Rotation** = run the same script with the new password. Traefik switches immediately; the
-probe follows when the kubelet refreshes the Secret volume (observed: ~60 s, during which
-`probe_success` is 0 because the probe still sends the old password and gets a 401). The old
-password then returns 401, the new one 200.
-
-## 2. Install / repeat / recover
+### 3. Install the three releases
 
 ```bash
-./scripts/install-monitoring.sh --dry-run     # prints the exact pinned helm commands; changes nothing
-./scripts/install-monitoring.sh               # inventory gate -> preflight -> 3 x helm upgrade --install --wait -> readiness
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm repo add grafana-community https://grafana-community.github.io/helm-charts
+helm repo update
+helm install prometheus prometheus-community/prometheus --version 29.33.0 --namespace monitoring --values monitoring/prometheus-values.yaml --wait --timeout 5m
+helm install blackbox prometheus-community/prometheus-blackbox-exporter --version 11.18.0 --namespace monitoring --values monitoring/blackbox-values.yaml --wait --timeout 5m
+helm install grafana grafana-community/grafana --version 13.2.5 --namespace monitoring --values monitoring/grafana-values.yaml --wait --timeout 5m
 ```
 
-- **Inventory gate** (`scripts/monitoring-inventory.py check`): pulls each chart at its pinned
-  version, verifies the `.tgz` sha256, renders it with the committed values + pinned image
-  overrides and checks **every** container and init container (subcharts included). An
-  unpinned/unapproved image, a placeholder pin or a re-enabled optional workload
-  (Alertmanager, Pushgateway, Grafana sidecar/init images …) fails **before** anything is installed.
-- **Preflight**: fails with an explicit message if `monitoring/workbench-probe-auth` is
-  missing or lacks `username`/`password` (it will not install a probe that can only report 0).
-  The probe target is read from your workbench Ingress: `https://wb.aNNN.dbai24.i40sys.com/`.
-  The installer rejects plaintext and unassigned URLs before sending credentials.
-- **Repeat**: running it again converges to the same three `deployed` releases (only the
-  revision numbers go up). The *first* repeat restarts the Grafana pod once (the chart re-quotes
-  the preserved admin password, which changes a checksum annotation); the password and the
-  PVC-backed dashboards are kept, and later repeats restart nothing.
-- **Failure**: any failed Helm install/upgrade or unready workload exits nonzero
-  (`ERROR: helm upgrade --install <release> failed`).
-- **Recovery**: fix the cause (e.g. an image that could not be pulled) and run the installer
-  again. A `failed` release is upgraded to a new `deployed` revision; nothing needs deleting.
-  `MONITORING_TIMEOUT=10m` gives slow first pulls more time.
+`--wait` makes Helm fail if a pod does not become ready within the timeout.
 
-## 3. Verify
+- **Repeat, recover or change a value**: run the same command with `helm upgrade` instead of
+  `helm install`. A `failed` release becomes a new `deployed` revision; nothing needs deleting.
+  A slow first image pull may need `--timeout 10m`.
+- Forgot the probe URL? Prometheus refuses to render
+  (`workbenchProbe.url is required`) only if the line is empty; a URL still containing `aNNN`
+  installs but the probe reports 0. Fix the file and run the `helm upgrade` form.
+
+### 4. Verify
 
 ```bash
-kubectl -n monitoring get pods                          # 5 pods Running
-helm -n monitoring list                                 # prometheus, blackbox, grafana: deployed
-python3 scripts/monitoring-inventory.py evidence        # pulled digests == pins, node platform
+helm -n monitoring list
+kubectl -n monitoring get pods
+```
+
+Expected: `prometheus`, `blackbox`, `grafana` all `deployed`; five pods `Running`
+(prometheus-server, kube-state-metrics, node-exporter, blackbox, grafana).
+
+Open Prometheus privately (VM, then laptop):
+
+```bash
 kubectl -n monitoring port-forward svc/prometheus-server 9090:80
-#   laptop: ssh -i dbai.pem -L 9090:localhost:9090 ubuntu@<IP>  ->  http://localhost:9090
-#   Status > Targets: workbench-probe UP; kubernetes-pods shows Qdrant once annotated (§5)
-#   Graph: probe_success{job="workbench-probe"}  -> 1
 ```
-
-## 4. Grafana — private access
 
 ```bash
-kubectl -n monitoring port-forward svc/grafana 3000:80            # on the VM
-ssh -i dbai.pem -L 3000:localhost:3000 ubuntu@<IP>                  # on the laptop -> http://localhost:3000
+ssh -i dbai.pem -L 9090:localhost:9090 ubuntu@<IP>
 ```
 
-The Service is `ClusterIP`; there is no public Grafana port. User `admin`; the password is
-generated by the chart into Secret `monitoring/grafana` and **kept across upgrades**. Read it
-into your clipboard/password manager, never into a file you commit, a screenshot or your journal:
+Browse `http://localhost:9090`. Graph: `probe_success{job="workbench-probe"}` should be `1`.
+
+### 5. Grafana — private access
 
 ```bash
-kubectl -n monitoring get secret grafana -o jsonpath='{.data.admin-password}' | base64 -d; echo
+kubectl -n monitoring port-forward svc/grafana 3000:80
 ```
 
-Do not paste `helm get manifest grafana` or Secret YAML into evidence: both contain it (base64
-is not encryption).
+On the **laptop**:
 
-## 5. Make Prometheus find Qdrant
+```bash
+ssh -i dbai.pem -L 3000:localhost:3000 ubuntu@<IP>
+```
 
-Qdrant serves Prometheus metrics natively on **6333 `/metrics`**. The course chart passes
-`qdrant.podAnnotations` to the Qdrant pod (chart ≥ 0.2.0). In `my-values.yaml`:
+Browse `http://localhost:3000`, user `admin`. The chart generates the password into Secret
+`monitoring/grafana` and keeps it across upgrades. Read it on the VM straight into your password
+manager, never into a file you commit, a screenshot or your journal:
+
+```bash
+kubectl -n monitoring get secret grafana -o jsonpath='{.data.admin-password}' | base64 -d
+```
+
+The Service is `ClusterIP`: there is no public Grafana port. Do not paste `helm get manifest
+grafana` or Secret YAML into evidence: both contain the password (base64 is not encryption).
+
+### 6. Look at Qdrant's own metrics, then let Prometheus find them
+
+Qdrant serves Prometheus metrics natively on port **6333, path `/metrics`**. Look first:
+
+```bash
+kubectl -n workbench port-forward svc/workbench-qdrant 6333:6333
+```
+
+In a second terminal:
+
+```bash
+curl -s localhost:6333/metrics | head -40
+```
+
+You see `collections_vector_total` and the other gauges. The `rest_responses_*` families are
+**not there yet**: Qdrant only creates them after the first counted request to a collection
+(step 8 takes care of that).
+
+Now tell Prometheus to scrape the pod. In **your** `my-values.yaml`:
 
 ```yaml
 qdrant:
@@ -116,54 +149,95 @@ qdrant:
     prometheus.io/path: "/metrics"
 ```
 
+Apply it with the **one-writer upgrade**:
+
 ```bash
-helm upgrade workbench ./charts/ai-workbench -n workbench -f my-values.yaml --wait
+kubectl -n workbench scale deploy/workbench-qdrant --replicas=0
+kubectl -n workbench wait --for=delete pod -l app=workbench-qdrant --timeout=90s
+helm upgrade workbench ./charts/ai-workbench -n workbench -f my-values.yaml --wait --timeout=180s
+kubectl -n workbench rollout status deploy/workbench-qdrant
 ```
 
-The chart's `kubernetes-pods` job picks the pod up (observed UP within ~30 s). Symptoms of a
-broken annotation (the app keeps answering: `/healthz` 200 in both cases):
+Why not a plain `helm upgrade`? Changing pod annotations changes the pod template, so Kubernetes
+rolls the Deployment: by default it starts the **new** Qdrant pod before stopping the old one.
+Both would open the same volume, and only **one** Qdrant process may open a populated volume.
+Scaling to 0 first and waiting until the old pod is gone guarantees one writer at a time.
+Your data is on the PVC, not in the pod, so it survives; `helm upgrade` brings the replica back
+to 1. The port-forward from above died with the old pod: start it again.
+
+### 7. Targets
+
+Prometheus → **Status → Targets**: the `workbench-probe` job and the Qdrant pod (job
+`kubernetes-pods`) are **UP** (Qdrant appears within about 30 s). Take
+`evidence/s10/01-targets-up.png`.
+
+Symptoms of a broken annotation (the app keeps answering: `/healthz` 200 in both cases):
 
 | Fault | Targets page |
 |---|---|
 | port changed to `6334` (Qdrant's gRPC port) | Qdrant target **DOWN**, `net/http: HTTP/1.x transport connection broken` |
 | annotation removed | Qdrant target **absent**; the dashboard goes flat |
 
-> **Image note.** The course pins Qdrant **v1.15.5**. v1.15.0 (the S4–S8 Compose pin)
-> panics on `GET /metrics` while its store is empty
-> (`src/common/metrics.rs:92 … MetricFamily has no metrics: collection_hardware_metric_cpu`),
-> so the target would show DOWN with `EOF`. Fixed upstream in 1.15.1. The S9 chart upgrade
-> to 1.15.5 keeps the same PVC data (same storage format).
+> **Image note.** The course uses Qdrant **v1.15.5**. v1.15.0 (the S4–S8 Compose image) panics
+> on `GET /metrics` while its store is empty, so the target would show DOWN with `EOF`. Fixed
+> upstream in 1.15.1; same storage format, so the PVC data is kept.
 
-Cost (gateway spend vs AWS, Budgets, stop discipline): [COST.md](./COST.md).
+### 8. Seed the demo collection (end of block A)
 
-See [METRICS.md](./METRICS.md) for every metric, its source and how to diagnose an empty panel.
+With the Qdrant port-forward running:
 
-## 6. Load: make each signal explainable
+```bash
+uv run --project monitoring --locked python scripts/qdrant-load.py --seed
+```
 
-Three different kinds of traffic reach three different places. Label which one moved each panel.
+It (re)creates **only** the collection `monitoring_demo` (500 deterministic 4-d points, seed 1010)
+and touches nothing else. Two effects: points stored rises, and the first counted requests make
+Qdrant create its `rest_responses_*` families, so the dashboard queries have something to find.
+Those families are lost on **every** Qdrant restart (including the one-writer upgrade above);
+that is why the seed runs last. If Qdrant restarts later, run `--seed` again.
 
-| Workload | Command | Goes through | Moves | Does NOT move |
-|---|---|---|---|---|
-| **Synthetic Qdrant** | `uv run --project monitoring --locked python scripts/qdrant-load.py --seed` then `… --queries 120` (with `kubectl -n workbench port-forward svc/workbench-qdrant 6333:6333`) | Qdrant REST only | `--seed`: points stored (gauge). `--queries`: Qdrant requests/min, avg response time, Qdrant CPU | pi-web-ui CPU, probe, gateway spend. Points stay flat under queries |
-| **UI HTTP** | `./scripts/loadgen.sh -n 300 -c 4` | Traefik basic-auth → pi-web-ui (`GET /`, `/health`) | pi-web-ui CPU/memory, node CPU | Qdrant panels (0 Qdrant calls), gateway spend (0 chat, 0 tokens) |
-| **Real chat** | type in the workbench UI | pi-web-ui → **professor's central gateway** | your key's spend on the gateway (projected by the professor) | Qdrant before S12 (no retrieval yet); nothing in your Prometheus shows tokens |
+---
 
-- `qdrant-load.py` only ever touches the collection `monitoring_demo` (500 deterministic 4-d
-  points, seed 1010). It snapshots every other collection and alias (e.g. S12's `study_guides`)
-  before and after and fails if any changed. `--cleanup` deletes only `monitoring_demo`.
-  Unreachable Qdrant → exit 3 with a port-forward hint; missing demo collection → exit 1.
-- `loadgen.sh` takes its credentials from `monitoring/workbench-probe-auth` into a shredded
-  `0600` curl config. A preflight request must return 2xx or no load is sent (401 = wrong or
-  rotated credential; 404 = backend scaled to zero, Traefik has no endpoint; 502/000 = backend
-  dying/unreachable). During the run every non-2xx is counted as FAILED and makes the exit
-  status nonzero. Bounds: `-n` ≤ 5000, `-c` ≤ 16.
+## Block B — dashboard, load, alert, logs, cost
 
-**Reference observation** (qualified cluster, t3.large, 15 s scrape): seed → points 2 → 502;
-1500 query pairs → ≈1959 Qdrant calls in the next minute, ≈357 req/min on the 5m panel, Qdrant
-CPU ×8, pi-web-ui CPU unchanged; 3000 UI GETs (c=8) → pi-web-ui CPU 0.001 → 0.21 cores, node CPU
-82 %, Qdrant calls 0/min, points flat; probe latency stayed ≈8 ms.
+### 9. Build the dashboard
 
-## 7. The alert: `WorkbenchDown`
+Follow [DASHBOARD_HANDOUT.md](DASHBOARD_HANDOUT.md): five panels, units, and two "why" questions.
+Check every metric name against [METRICS.md](METRICS.md) and your own `/metrics`.
+
+### 10. LOAD FEST: make each signal explainable
+
+Three kinds of traffic reach three different places. Run them one at a time and label which one
+moved each panel (`evidence/s10/02-dashboard-under-load.png`).
+
+**Synthetic Qdrant** (Qdrant port-forward running):
+
+```bash
+uv run --project monitoring --locked python scripts/qdrant-load.py --queries 120
+```
+
+**UI HTTP** (HTTPS only; reuses `WB_USER`/`WB_PASSWORD` from step 1, so nothing lands in your
+shell history; replace `aNNN`):
+
+```bash
+for i in $(seq 60); do curl -s -o /dev/null -w "%{http_code}\n" -u "$WB_USER:$WB_PASSWORD" https://wb.aNNN.dbai24.i40sys.com/; done | sort | uniq -c
+```
+
+Expect `60 200`. A `401` means wrong credentials; `404`/`502`/`503` mean the backend is gone.
+
+**Real chat**: type a few questions in the workbench UI.
+
+| Workload | Goes through | Moves | Does NOT move |
+|---|---|---|---|
+| `qdrant-load.py --queries 120` | Qdrant REST only (240 calls) | Qdrant requests/min, Qdrant response time, Qdrant CPU | points stored (read-only), pi-web-ui CPU, probe, gateway spend |
+| `curl` loop | Traefik HTTPS + basic-auth → pi-web-ui `GET /` | pi-web-ui CPU/memory, node CPU | Qdrant panels (0 Qdrant calls), gateway spend (0 chat, 0 tokens) |
+| real chat | pi-web-ui → **professor's central gateway** | your key's spend on the gateway (projected by the professor) | Qdrant before S12 (no retrieval yet); nothing in your Prometheus shows tokens |
+
+`qdrant-load.py` snapshots every other collection and alias (e.g. S12's `study_guides`) before
+and after and fails if any changed. Unreachable Qdrant → exit 3 with a port-forward hint; missing
+demo collection → exit 1 (run `--seed`). `--cleanup` deletes only `monitoring_demo`.
+
+### 11. The alert: `WorkbenchDown`
 
 ```yaml
 alert: WorkbenchDown
@@ -172,77 +246,145 @@ for: 2m
 labels: { severity: page }
 ```
 
-**No notification route exists** (no Alertmanager). `severity: page` is only a label: the
-alert becomes `pending` and then `firing` on Prometheus's **Alerts** page and pages nobody.
+**No notification route exists** (no Alertmanager). `severity: page` is only a label: the alert
+becomes `pending` and then `firing` on Prometheus's **Alerts** page and pages nobody.
 
-Outage drill (qualified timings, 15 s scrape/evaluation):
+Start following the app's log **before** you break it (the `&` keeps it running in the background):
 
 ```bash
-kubectl -n workbench logs deploy/workbench-pi-web-ui -f --timestamps > /tmp/app.log &   # start BEFORE the break
+kubectl -n workbench logs deploy/workbench-pi-web-ui -f --timestamps > /tmp/app.log &
 kubectl -n workbench scale deploy/workbench-pi-web-ui --replicas=0
-#   ~15 s: probe_success 1 -> 0 (Traefik 404, no endpoint); `up{job="workbench-probe"}` stays 1
-#   next evaluation: WorkbenchDown pending (activeAt = first failing evaluation)
-#   activeAt + 2m (+ one evaluation): firing
-kubectl -n workbench scale deploy/workbench-pi-web-ui --replicas=1
-#   ~25 s: probe_success -> 1; next evaluation: alert inactive
 ```
 
-- An outage shorter than 2 minutes (≈60 s tested) goes `pending` and back to `inactive`; it never fires.
-- While scaled to zero, `kubectl logs deploy/…` has **no pod to read** ("timed out waiting for
-  the condition"). That's why the follow is started first: it captures the `shutting down…` line, and
-  after restoration the new pod's startup banner (`bind : 0.0.0.0:8787`).
-- `up{job="workbench-probe"}` = 1 only proves Prometheus reached the blackbox exporter. The
-  application verdict is `probe_success`. A 401 (wrong/rotated probe credential) is also 0.
+What happens (15 s scrape and evaluation):
 
-**Diagnosis:** blackbox tells you *why* a probe failed:
+- ~15 s: `probe_success` 1 → 0 (Traefik answers 404, no endpoint); `up{job="workbench-probe"}` stays 1.
+- next evaluation: `WorkbenchDown` **pending**.
+- 2 minutes later: **firing**. Take `evidence/s10/03-workbench-down-firing.png`.
+
+Restore:
+
+```bash
+kubectl -n workbench scale deploy/workbench-pi-web-ui --replicas=1
+```
+
+~25 s later `probe_success` is back to 1 and the alert goes inactive at the next evaluation.
+
+- An outage shorter than 2 minutes goes `pending` and back to `inactive`; it never fires.
+- `up{job="workbench-probe"}` = 1 only proves Prometheus reached the blackbox exporter. The
+  application verdict is `probe_success`. A 401 (wrong or rotated probe credential) is also 0.
+
+**Why did the probe fail?** Ask blackbox directly (replace `aNNN`):
 
 ```bash
 kubectl -n monitoring port-forward svc/blackbox-prometheus-blackbox-exporter 9115:9115
-curl -s "localhost:9115/probe?module=workbench_authenticated&debug=true&target=https://wb.aNNN.dbai24.i40sys.com/" \
-  | grep -E 'status_code|probe_success '
-#   status_code=401 -> credential mismatch: re-run set-workbench-credentials.sh
-#   status_code=404/502 -> backend down: kubectl -n workbench get pods; logs
 ```
-
-## 8. Optional extension: Grafana behind authenticated HTTPS
-
-Grafana stays private by default, including for homework and assessment. Attempt
-public exposure only after the instructor allocates a separate hostname and an
-already-issued matching TLS Secret under the cohort certificate budget. The
-workbench certificate covers only its own hostname. This extension is not part
-of the required lab and must not trigger another issuance as an experiment.
-
-Write your own values file (e.g. `monitoring/grafana-route-values.yaml`) that layers on
-`grafana-values.yaml`, then install with it and stop using the port-forward:
 
 ```bash
-MONITORING_EXTRA_VALUES_GRAFANA=monitoring/grafana-route-values.yaml ./scripts/install-monitoring.sh
+curl -s "localhost:9115/probe?module=workbench_authenticated&debug=true&target=https://wb.aNNN.dbai24.i40sys.com/" | grep -E 'status_code|probe_success '
 ```
 
-Facts you need (the rest is S9 knowledge):
-- Use the instructor-approved hostname, `ingressClassName: traefik`, the
-  `websecure` entrypoint and the existing matching TLS Secret; no plaintext route.
-- A Traefik `Middleware` can only read a Secret **in its own namespace**, so it lives in
-  `monitoring` and uses `monitoring/grafana-basic-auth` (the credentials script already keeps that
-  copy of your S9 htpasswd in sync). The grafana chart can render extra objects: see its
-  `extraObjects` value.
-- Grafana has its own login. Make Traefik strip the Basic header after checking it
-  (`removeHeader`), or Grafana will try to use it as a Grafana login.
-- Prove it: no/wrong basic-auth → 401; with it → Grafana login page; after login your
-  dashboard and datasource work, with every port-forward stopped. Rollback = install again
-  without the variable.
+`status_code=401` → credential mismatch (see Rotation); `404`/`502` → backend down.
 
-Your extra values pass through the same inventory check, so they cannot add unpinned images.
+### 12. Logs
 
-## 9. Maintaining the pins (instructor)
+```bash
+cat /tmp/app.log
+kubectl -n workbench logs deploy/workbench-pi-web-ui --since=10m
+kubectl -n workbench logs deploy/workbench-pi-web-ui -f
+kubectl -n workbench logs deploy/workbench-pi-web-ui --previous
+kubectl -n kube-system logs deploy/traefik --since=5m
+```
 
-1. Pick new chart versions; `helm pull` them and record `chart_version` + `chart_digest` (sha256 of the `.tgz`).
-2. Render: `python3 scripts/monitoring-inventory.py check` lists every image. Mirror each one
-   with `docker buildx imagetools create --tag ghcr.io/oriolrius/<name>:<tag> <upstream>`
+- `/tmp/app.log` holds the old pod's `shutting down…` line and, after the restore, the new pod's
+  startup banner (`bind : 0.0.0.0:8787`). While scaled to 0, `kubectl logs deploy/…` has **no pod
+  to read**: that is why the follow started first. Stop it with `kill %1`.
+- `--previous` shows the log of the container's previous run (after a crash/restart); it errors
+  if the container never restarted.
+- Traefik is the front door. While the app was at 0 replicas, k3s's Traefik logs
+  `Skipping service: no endpoints found` for the workbench service: the request reached Traefik,
+  which had nowhere to send it.
+
+### 13. Cost
+
+Read [COST.md](COST.md): your gateway spend (projected by the professor), a $25 Budget with an
+80 % ACTUAL alert, and your month-to-date AWS cost in Cost Explorer. Take
+`evidence/s10/04-budget.png`. An alert is not a brake: stop the VM when you finish.
+
+### 14. Homework
+
+See [DASHBOARD_HANDOUT.md](DASHBOARD_HANDOUT.md): the node saturation panel
+(`evidence/s10/05-node-panel.png`) and the dashboard export `monitoring/dashboards/workbench.json`.
+
+---
+
+## Rotation: change the workbench password
+
+Ingress and probe must change **together**. Recreate both Secrets in place
+(`--dry-run=client -o yaml | kubectl apply -f -` turns "create" into "create or replace"):
+
+```bash
+read -rp "Workbench username: " WB_USER
+read -rsp "New workbench password: " WB_PASSWORD
+umask 077
+auth_dir=$(mktemp -d)
+htpasswd -ciB "$auth_dir/users" "$WB_USER" <<< "$WB_PASSWORD"
+kubectl -n workbench create secret generic workbench-basic-auth --from-file=users="$auth_dir/users" --dry-run=client -o yaml | kubectl apply -f -
+rm -rf "$auth_dir"
+kubectl -n monitoring create secret generic workbench-probe-auth --from-literal=username="$WB_USER" --from-literal=password="$WB_PASSWORD" --dry-run=client -o yaml | kubectl apply -f -
+```
+
+This is the S9 htpasswd procedure (`-B` = bcrypt; `-i` reads the password from standard input
+instead of prompting). Traefik switches immediately. The probe follows when the kubelet refreshes
+the mounted Secret (about 60 s, during which `probe_success` is 0: the probe still sends the old
+password and gets a 401). Then the old password returns 401 and the new one 200.
+
+## Optional extension: Grafana behind authenticated HTTPS
+
+Grafana stays private by default, including for homework and assessment. Attempt public exposure
+only after the instructor allocates a separate hostname and an already-issued matching TLS Secret.
+The workbench certificate covers only its own hostname; this extension must not trigger another
+certificate issuance as an experiment.
+
+Write your own `monitoring/grafana-route-values.yaml` that layers on `grafana-values.yaml`
+(Ingress with `ingressClassName: traefik`, the `websecure` entrypoint, the approved hostname and
+TLS Secret; a Traefik basic-auth `Middleware` through the chart's `extraObjects`). A Middleware
+can only read a Secret **in its own namespace**, so create a copy of your htpasswd there (same
+`umask`/`mktemp`/`htpasswd` lines as in Rotation):
+
+```bash
+kubectl -n monitoring create secret generic grafana-basic-auth --from-file=users="$auth_dir/users" --dry-run=client -o yaml | kubectl apply -f -
+helm upgrade grafana grafana-community/grafana --version 13.2.5 --namespace monitoring --values monitoring/grafana-values.yaml --values monitoring/grafana-route-values.yaml --wait --timeout 5m
+```
+
+Grafana has its own login: make Traefik strip the Basic header after checking it (`removeHeader`).
+Prove it: no or wrong basic-auth → 401; with it → Grafana login page; dashboard and datasource
+work with every port-forward stopped. Rollback = the same `helm upgrade` without the second
+`--values`. Do not add images or change the pins in your route file.
+
+---
+
+## Maintaining the pins (instructor)
+
+The pins live in two places that must agree: inline in `monitoring/*-values.yaml` (what students
+install) and in `course-artifacts.yaml` (`image_overrides` records the value key path of each pin).
+`python3 scripts/monitoring-inventory.py check` is the gate: it compares every recorded key path
+with the values file, pulls each chart at its pinned version (cached under
+`~/.cache/ai-workbench/charts/`, `.tgz` sha256 verified), renders it with the committed values
+only, and checks **every** container and init container (subcharts included). An unpinned or
+unapproved image, a drifted inline pin or a re-enabled optional workload (Alertmanager,
+Pushgateway, Grafana sidecar/init images …) fails.
+
+1. Pick new chart versions; `helm pull` them and record `chart_version` + `chart_digest`.
+2. Run `check` to list every rendered image. Mirror each one with
+   `docker buildx imagetools create --tag ghcr.io/oriolrius/<name>:<tag> <upstream>`
    (digest-identical), make the GHCR package **public**, and record `image_ref`, `digest`,
    `upstream_*`, `platforms`.
-3. Re-run `check` until PASS; keep optional workloads disabled rather than mirroring them. Never
-   add the Operator, `ServiceMonitor`, Alertmanager routing, Pushgateway or Loki.
-4. Requalify on a clean operations-profile cluster: install, `evidence`, probe 1→0→1, alert
-   drill, memory (<≈80 % of 8 GiB; qualified: ≈25 % with workbench + monitoring under load).
-   Then set the records back to `qualified` with new evidence.
+3. Write the same tag/digest inline in the values files (Grafana: `image.sha` **without** the
+   `sha256:` prefix; kube-state-metrics: `image.sha` **with** it). Update the chart version in the
+   values-file headers and in this runbook. Re-run `check` until PASS; keep optional workloads
+   disabled rather than mirroring them.
+4. Requalify on a clean operations-profile cluster: the three installs above,
+   `python3 scripts/monitoring-inventory.py evidence` (pulled digests == pins), probe 1→0→1,
+   alert drill, Grafana with the full dashboard under load inside its memory limit, node memory
+   below ≈80 % of 8 GiB.

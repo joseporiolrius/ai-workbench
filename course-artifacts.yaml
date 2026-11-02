@@ -5,7 +5,12 @@
 schema: dbai/course-artifacts/v1
 baseline_version: "1.0.0"
 
-# --- S10 (STARTER-12): monitoring releases -> pinned charts + image overrides
+# --- S10 (STARTER-12): monitoring releases -> pinned charts + image pins
+# Since starter-s10-v1.5.0 every image pin below is written INLINE in the
+# committed monitoring/*-values.yaml (students run plain `helm install ...
+# --values`). `image_overrides` records the value key path of each pin;
+# `python3 scripts/monitoring-inventory.py check` verifies that each values file
+# carries exactly these pins and that the render contains only these mirrors.
 monitoring:
   namespace: monitoring
   approved_registry: ghcr.io/oriolrius
@@ -120,6 +125,9 @@ artifacts:
         limitation: gateway-level
 
   # ================================================================ S10 monitoring (STARTER-12)
+  # Evidence below is historical: it was recorded at be0cc65, when the pins were
+  # injected by the since-removed installer script. The same pins are now inline
+  # in monitoring/*-values.yaml and re-verified by the inventory check.
   # ---------------------------------------------------------------- charts
   - id: monitoring-chart-prometheus
     kind: monitoring_chart

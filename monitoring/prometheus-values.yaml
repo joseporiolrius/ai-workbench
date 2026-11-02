@@ -1,7 +1,12 @@
-# S10 — Prometheus (individual chart prometheus-community/prometheus, NOT
-# kube-prometheus-stack). Chart version and every image pin come from
-# ../course-artifacts.yaml via scripts/install-monitoring.sh — do not add image
-# settings here. No Operator, no ServiceMonitor, no Alertmanager, no Pushgateway.
+# S10 — Prometheus: chart prometheus-community/prometheus 29.33.0 (the individual
+# chart, NOT kube-prometheus-stack). Install from the repo root (same arguments with
+# helm upgrade to change or repair it):
+#   helm install prometheus prometheus-community/prometheus --version 29.33.0 --namespace monitoring --values monitoring/prometheus-values.yaml --wait --timeout 5m
+# No Operator, no ServiceMonitor, no Alertmanager, no Pushgateway.
+#
+# The only line you edit is workbenchProbe.url (below).
+# Do not change the image pins: every image is a course mirror on ghcr.io/oriolrius,
+# fixed by tag AND digest, so every student runs exactly the same software.
 
 # --- what runs -------------------------------------------------------------
 alertmanager:
@@ -10,10 +15,31 @@ prometheus-pushgateway:
   enabled: false
 kube-state-metrics:
   enabled: true             # pod/deployment state (kube_*), discovered via service annotation
+  image:                    # image pin: do not change
+    registry: ghcr.io
+    repository: oriolrius/kube-state-metrics
+    tag: v2.20.0
+    sha: sha256:42cfe3723a5f058171c627537fb57a3ea0f26e4380fa18555a95cb1a1b4cfc5b
 prometheus-node-exporter:
   enabled: true             # node CPU/memory/disk (node_*)
+  image:                    # image pin: do not change
+    registry: ghcr.io
+    repository: oriolrius/node-exporter
+    tag: v1.12.1
+    digest: sha256:1b4e4438faca4dd7e001dd445d161a4a2091b0fededa84093b3a8dfeae1f1be0
+
+configmapReload:
+  prometheus:
+    image:                  # image pin: do not change
+      repository: ghcr.io/oriolrius/prometheus-config-reloader
+      tag: v0.94.0
+      digest: sha256:142a1f11df8dd165f00375b0b1826aecb9c9adeb05c39855893138d7c7575ff7
 
 server:
+  image:                    # image pin: do not change
+    repository: ghcr.io/oriolrius/prometheus
+    tag: v3.14.0
+    digest: sha256:5ce7540c3c00ef4ab0c9d2c995c6a5b9c421f44b4a115d97a2c7af3b1c21cbb0
   global:
     scrape_interval: 15s    # chart default is 1m — too coarse for a 2-minute alert and the LOAD FEST
     evaluation_interval: 15s
@@ -32,11 +58,11 @@ server:
 # that last one is how Qdrant is found once you add its podAnnotations.
 
 # --- the black-box probe -----------------------------------------------------
-# The authenticated HTTPS workbench URL (https://wb.aNNN.dbai24.i40sys.com/).
-# install-monitoring.sh fills this from the live workbench Ingress; it is not a
-# secret. The probe credentials live ONLY in Secret monitoring/workbench-probe-auth.
+# EDIT THIS: your authenticated HTTPS workbench URL. Replace aNNN with your own
+# assigned id (the host of your S9 Ingress). HTTPS only; it is not a secret.
+# The probe credentials live ONLY in Secret monitoring/workbench-probe-auth.
 workbenchProbe:
-  url: ""
+  url: https://wb.aNNN.dbai24.i40sys.com/
 
 extraScrapeConfigs: |
   - job_name: cert-manager

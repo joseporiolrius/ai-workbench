@@ -1,7 +1,14 @@
-# S10 — blackbox exporter (prometheus-community/prometheus-blackbox-exporter).
-# Chart version and image pin come from ../course-artifacts.yaml via
-# scripts/install-monitoring.sh. This file holds only PATHS to credentials —
-# never a username or password.
+# S10 — blackbox exporter: chart prometheus-community/prometheus-blackbox-exporter 11.18.0.
+# Install from the repo root (same arguments with helm upgrade to change or repair it):
+#   helm install blackbox prometheus-community/prometheus-blackbox-exporter --version 11.18.0 --namespace monitoring --values monitoring/blackbox-values.yaml --wait --timeout 5m
+# This file holds only PATHS to credentials, never a username or password.
+# Do not change the image pin: a course mirror fixed by tag AND digest.
+
+image:
+  registry: ghcr.io
+  repository: oriolrius/blackbox-exporter
+  tag: v0.28.0
+  digest: sha256:e753ff9f3fc458d02cca5eddab5a77e1c175eee484a8925ac7d524f04366c2fc
 
 config:
   modules:
@@ -23,7 +30,7 @@ config:
           password_file: /etc/blackbox/auth/password
 
 # Secret monitoring/workbench-probe-auth (keys: username, password) is created
-# by the secret-entry procedure in monitoring/README.md, never from Git.
+# with kubectl as shown in monitoring/README.md, never from Git.
 extraSecretMounts:
   - name: workbench-probe-auth
     secretName: workbench-probe-auth

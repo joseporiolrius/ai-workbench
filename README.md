@@ -27,9 +27,10 @@ Controller-owned state, credentials and private keys are never committed here
 (exact-SHA release + atomic deploy with receipt) and `course-artifacts.yaml`. You author
 `my-values.yaml` and `.github/workflows/deploy.yml`. See [`docs/STARTER-S09.md`](./docs/STARTER-S09.md).
 
-## S10 — monitoring (`starter-s10-v1.0.0`)
+## S10 — monitoring (`starter-s10-v1.5.0`)
 
-Prometheus + blackbox exporter + Grafana as three pinned Helm releases, the authenticated
-`workbench-probe`, the `WorkbenchDown` rule and synthetic load fixtures. You add the Qdrant
-annotations, build and export the dashboard, and do the Grafana-route homework. See
+Prometheus + blackbox exporter + Grafana as three Helm releases installed with plain
+`helm install` commands (images fixed inline in the values files), the authenticated HTTPS
+`workbench-probe`, the `WorkbenchDown` rule and a synthetic Qdrant workload. You add the Qdrant
+annotations, build and export the dashboard, and add the node-saturation panel. See
 [`docs/STARTER-S10.md`](./docs/STARTER-S10.md) and [`monitoring/README.md`](./monitoring/README.md).

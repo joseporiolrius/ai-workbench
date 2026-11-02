@@ -1,4 +1,4 @@
-"""S10 synthetic Qdrant workload (MON-05) — monitoring traffic, not RAG.
+"""S10 synthetic Qdrant workload — monitoring traffic, not RAG.
 
 Run from the ai-workbench root with a Qdrant port-forward open
 (`kubectl -n workbench port-forward svc/workbench-qdrant 6333:6333`):
