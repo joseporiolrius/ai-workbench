@@ -200,8 +200,7 @@ source, so the release checkout stays clean. An aborted run (no Secret, failed f
 **Verification.** `deploy.sh` and `promote-corpus.sh` run it before any Helm or alias change:
 
 ```bash
-scripts/with-release.sh <SHA> uv run --project ingestion --locked python scripts/receipt.py \
-    verify --state ~/releases/workbench-state/<SHA> --sha <SHA> [--qdrant-url http://127.0.0.1:<port>]
+scripts/with-release.sh <SHA> uv run --project ingestion --locked python scripts/receipt.py verify --state ~/releases/workbench-state/<SHA> --sha <SHA> [--qdrant-url http://127.0.0.1:<port>]
 ```
 
 A receipt is **rejected**, with a specific reason and exit 1, when:
@@ -361,21 +360,43 @@ up to 3 more times. Any other smoke failure is final at once, and the release is
 Both modes use the same receipt verification, the same atomic alias switch and restore, and the same
 production lock. A manual promotion **waits** while a release is running.
 
-Rehearsed classroom sequence, run from `~/ai-workbench`:
+Rehearsed classroom sequence, run from `~/ai-workbench`, one command per line.
+
+Part A. In its **own** SSH session, the Qdrant port-forward (for ingest, search and pytest; it stays
+in the foreground):
 
 ```bash
-kubectl -n workbench port-forward svc/workbench-qdrant 6333:6333 &            # for ingest/search
-export COURSE_VIRTUAL_KEY="$(kubectl -n workbench get secret workbench-keys -o jsonpath='{.data.COURSE_VIRTUAL_KEY}' | base64 -d)"
-uv sync --project ingestion --locked
-uv run --project ingestion --locked python ingestion/ingest.py --docs docs/study-guides --collection study_guides_manual
-uv run --project ingestion --locked python ingestion/search.py "What is infrastructure as code?" --collection study_guides_manual
-./scripts/run-eval.sh --manual study_guides_manual                             # hit@3 >= 0.8 -> receipt
-./scripts/promote-corpus.sh --manual study_guides_manual                       # atomic: study_guides -> study_guides_manual
-# my-values.yaml: extensions.search_docs.enabled: true   then:
-helm upgrade workbench ./charts/ai-workbench -n workbench -f my-values.yaml --atomic --wait
+kubectl -n workbench port-forward svc/workbench-qdrant 6333:6333
 ```
 
-Now ask a course question in the UI. Open the `search_docs` card to see the cited
+In the working SSH session:
+
+```bash
+export COURSE_VIRTUAL_KEY="$(kubectl -n workbench get secret workbench-keys -o jsonpath='{.data.COURSE_VIRTUAL_KEY}' | base64 -d)"
+echo ${#COURSE_VIRTUAL_KEY}
+uv sync --project ingestion --locked
+uv run --project ingestion --locked python ingestion/ingest.py --docs docs/study-guides --collection study_guides_manual
+uv run --project ingestion --locked python ingestion/search.py "Why must the Terraform state file never be committed to Git?" --collection study_guides_manual
+QDRANT_COLLECTION=study_guides_manual uv run --project ingestion --locked pytest evals/ -v
+echo $?
+```
+
+The plain pytest gives the score (hit@3 ≥ 0.8) and the exit code. It writes no receipt.
+
+Part B. Add `extensions:` / `search_docs:` / `enabled: true` / `collection: study_guides` to
+`my-values.yaml`, then:
+
+```bash
+helm upgrade workbench ./charts/ai-workbench -n workbench -f my-values.yaml --atomic --wait
+./scripts/run-eval.sh --manual study_guides_manual
+./scripts/promote-corpus.sh --manual study_guides_manual
+curl -s http://127.0.0.1:6333/aliases
+```
+
+Asked before the promotion, the `search_docs` card is red (`HTTP 404`: the alias `study_guides`
+does not exist yet). `run-eval.sh` runs the same pytest and writes the receipt; `promote-corpus.sh`
+refuses to run without it, then moves `study_guides` to `study_guides_manual` in one atomic
+request. Now ask a course question in the UI. Open the `search_docs` card to see the cited
 `docs/study-guides/...` passages.
 
 - **Changing the corpus afterwards.** Edit, then evaluate a **new** candidate such as
@@ -407,6 +428,76 @@ deploy          scripts/with-release.sh "$RELEASE_SHA" scripts/deploy.sh        
   its helpers and its candidate `study_guides_<old-SHA>`. It deploys that old release again. Your
   editing checkout on the VM is never reset. Rehearsed: a re-run of an earlier tag redeployed its
   163-point corpus. Re-running the latest tag then restored the FAQ release.
+- **A complete skeleton.** Start from your Session 9 job and keep its pinned action and its
+  host-key `fingerprint:` line (your VM's value, from Session 9). The VM fetches `origin` itself,
+  so it needs read access to your repository, as in Session 9:
+
+```yaml
+name: Deploy Workbench
+on:
+  push:
+    tags: [deploy-*]
+permissions:
+  contents: read
+concurrency:
+  group: workbench-production
+  cancel-in-progress: false
+env:
+  RELEASE_SHA: ${{ github.sha }}
+jobs:
+  ingest:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Build the candidate study_guides_<SHA> with the ingestion Job
+        uses: appleboy/ssh-action@7eaf76671a0d7eec5d98ee897acda4f968735a17
+        with:
+          host: ${{ secrets.VM_HOST }}
+          username: ubuntu
+          key: ${{ secrets.VM_SSH_KEY }}
+          fingerprint: SHA256:<your VM host-key fingerprint, from Session 9>
+          envs: RELEASE_SHA,GITHUB_RUN_ID
+          command_timeout: 20m
+          script: |
+            set -eu
+            cd ~/ai-workbench
+            git fetch --quiet origin '+refs/heads/*:refs/remotes/origin/*' --tags
+            scripts/with-release.sh "$RELEASE_SHA" scripts/run-ingestion.sh "$RELEASE_SHA"
+  retrieval-eval:
+    needs: ingest
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Evaluate that candidate (hit@3 >= 0.8) and write the receipt
+        uses: appleboy/ssh-action@7eaf76671a0d7eec5d98ee897acda4f968735a17
+        with:
+          host: ${{ secrets.VM_HOST }}
+          username: ubuntu
+          key: ${{ secrets.VM_SSH_KEY }}
+          fingerprint: SHA256:<your VM host-key fingerprint, from Session 9>
+          envs: RELEASE_SHA,GITHUB_RUN_ID
+          command_timeout: 20m
+          script: |
+            set -eu
+            cd ~/ai-workbench
+            scripts/with-release.sh "$RELEASE_SHA" scripts/run-eval.sh "$RELEASE_SHA"
+  deploy:
+    needs: retrieval-eval
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Helm rollout, atomic alias promotion and smoke, as one recoverable release
+        uses: appleboy/ssh-action@7eaf76671a0d7eec5d98ee897acda4f968735a17
+        with:
+          host: ${{ secrets.VM_HOST }}
+          username: ubuntu
+          key: ${{ secrets.VM_SSH_KEY }}
+          fingerprint: SHA256:<your VM host-key fingerprint, from Session 9>
+          envs: RELEASE_SHA,GITHUB_RUN_ID
+          command_timeout: 20m
+          script: |
+            set -eu
+            cd ~/ai-workbench
+            scripts/with-release.sh "$RELEASE_SHA" scripts/deploy.sh
+```
+
 - **This is a release gate, not a pull-request check.** The workbench has no branch protection or
   required PR checks. What protects production is that only a green `retrieval-eval` for the same
   SHA lets `deploy` run.

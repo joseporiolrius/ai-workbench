@@ -1,15 +1,19 @@
 # S12 starter increment — `starter-s12-v1.0.0`
 
-**Ref:** `starter-s12-v1.0.0` (current fix: `starter-s12-v1.0.1`, below) (annotated tag, descendant of `starter-s10-v1.2.0`). Immutable:
+**Ref:** `starter-s12-v1.0.0` (current: `starter-s12-v1.1.1`, below) (annotated tag, descendant of `starter-s10-v1.2.0`). Immutable:
 fixes ship as a new tag, never by moving this one.
 
 ## Import
 
+Import the current tag, `starter-s12-v1.1.1`, one command per line:
+
 ```bash
 git fetch upstream --tags
-git merge starter-s12-v1.0.0 -m "chore: import S12 starter"
-git push origin main          # a push to main, NOT a deploy-* tag: nothing is released yet
+git merge starter-s12-v1.1.1 -m "chore: import S12 starter"
+git push origin main
 ```
+
+A push to `main`, not a `deploy-*` tag: nothing is released yet.
 
 An ordinary merge. It **adds** the retrieval corpus, ingestion, evaluator and release helpers,
 and it **updates** three instructor files:
@@ -55,7 +59,7 @@ Input revisions (qualified before this tag):
 
 - `extensions.search_docs.enabled: true` (and the `topK` homework) in **your** `my-values.yaml`.
 - The `ingest → retrieval-eval → deploy` jobs in **your** `.github/workflows/deploy.yml`
-  (RAG_RELEASE.md §10 gives the contract, not the file).
+  (RAG_RELEASE.md §10 gives the contract and a complete skeleton).
 - Your five appended golden questions (`docs/CORPUS.md`, keep q01–q10).
 - `docs/study-guides/session-13-defense-faq.md` in the stale-index drill (§12). The decoy
   `rag-settings.yaml` edit (§11) is reverted in a new commit.
@@ -70,8 +74,14 @@ Input revisions (qualified before this tag):
 - **operations-0.3.0 infra inputs** (from `starter-s08/s09/s10-v1.3.0`): `root_volume_gb`,
   `web_ingress_cidrs`, `web_ingress_self`. See `infra/MODULE_PROVENANCE.md`.
 
-Import: `git fetch upstream --tags && git merge starter-s12-v1.0.1`. Nothing else changes, and
-`starter-s12-v1.0.0` stays published.
+Import, one command per line:
+
+```bash
+git fetch upstream --tags
+git merge starter-s12-v1.0.1
+```
+
+Nothing else changes, and `starter-s12-v1.0.0` stays published.
 
 ## M12 HTTPS candidate (not yet an immutable classroom release)
 
@@ -89,3 +99,22 @@ Qualification uses k3s1.34.12+k3s1 with cert-manager1.21.3; this is instructor p
 not a student upgrade exercise. Explicit staging CA trust is allowed only for instructor
 qualification (`CURL_CA_BUNDLE`); classroom use requires a publicly trusted certificate.
 Do not disable certificate verification or replace the named ingress with an IP address.
+
+## v1.1.1 — `starter-s12-v1.1.1` (docs only)
+
+A documentation fix of `starter-s12-v1.1.0`. No file in `docs/study-guides/`, `ingestion/*.py`,
+`rag-settings.yaml`, `evals/`, the chart or the scripts changes, so the corpus hash `8626868a…`, the
+ingestion bundle and the qualification stay valid.
+
+- Every command in this file, `ingestion/README.md` and `docs/RAG_RELEASE.md` §9 is one plain
+  command per line: no `&`, no `&&`, no line continuations. The Qdrant port-forward runs in its
+  own SSH session.
+- Part A names the plain evaluation first:
+  `QDRANT_COLLECTION=study_guides_manual uv run --project ingestion --locked pytest evals/ -v`
+  and `echo $?`. `scripts/run-eval.sh` writes the receipt in Part B.
+- `ingestion/README.md` describes `ingest.py` as a readable pipeline.
+- `docs/RAG_RELEASE.md` §10 gains a complete three-job workflow skeleton with the Session 9
+  host-key `fingerprint:` pin.
+
+Import it as shown at the top of this file. `starter-s12-v1.0.0`, `v1.0.1` and `v1.1.0` stay
+published.

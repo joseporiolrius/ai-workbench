@@ -7,7 +7,7 @@ docs/study-guides/*.md ──chunk──► course gateway /embeddings ──►
 
 | File | What it does |
 |---|---|
-| `ingest.py` | Validates the inputs, chunks them, embeds **every** chunk, then recreates the candidate and upserts. Prints `COMPLETE` only when Qdrant holds exactly the planned points. |
+| `ingest.py` | A readable pipeline (about 120 lines plus the two helper modules below). Validates the inputs, chunks them, embeds **every** chunk, then recreates the candidate and upserts. Prints `COMPLETE` only when Qdrant holds exactly the planned points. |
 | `search.py` | Smoke search that prints cited results. The question is always embedded with `course-embed`. |
 | `rag.py` | Shared helpers used by both scripts and by the evaluator: settings, chunker, gateway client, Qdrant REST client and write protection. |
 | `corpus.py` | Corpus selection, corpus hash and golden-set validation (see [`docs/CORPUS.md`](../docs/CORPUS.md)). |
@@ -21,14 +21,20 @@ selects the uv environment; `docs/…`, `rag-settings.yaml` and `course-artifact
 resolve from the root. Never leave a `cd ingestion` in your shell, because later Helm and eval
 commands expect the root.
 
+Open the Qdrant port-forward in its **own** SSH session; it stays in the foreground
+(`QDRANT_URL` defaults to `http://127.0.0.1:6333`):
+
+```bash
+kubectl -n workbench port-forward svc/workbench-qdrant 6333:6333
+```
+
+Then, in your working SSH session, one command per line:
+
 ```bash
 cd ~/ai-workbench
 uv sync --project ingestion --locked
-kubectl -n workbench port-forward svc/workbench-qdrant 6333:6333 &    # QDRANT_URL defaults to http://127.0.0.1:6333
-uv run --project ingestion --locked python ingestion/ingest.py \
-    --docs docs/study-guides --collection study_guides_manual
-uv run --project ingestion --locked python ingestion/search.py \
-    "What is infrastructure as code?" --collection study_guides_manual
+uv run --project ingestion --locked python ingestion/ingest.py --docs docs/study-guides --collection study_guides_manual
+uv run --project ingestion --locked python ingestion/search.py "Why must the Terraform state file never be committed to Git?" --collection study_guides_manual
 ```
 
 `ingest.py` prints the corpus hash, the Git revision (`<SHA>`, plus `+dirty` when the corpus,
@@ -38,10 +44,16 @@ prints the collection's provenance, then the top `top_k` hits. Each hit has a sc
 
 ## Evaluate a candidate: `evals/`
 
+The plain evaluation, first: it prints the score and sets the exit code.
+
 ```bash
-QDRANT_COLLECTION=study_guides_manual EVAL_RESULTS=/tmp/eval.json \
-    uv run --project ingestion --locked pytest evals/ -v
+QDRANT_COLLECTION=study_guides_manual uv run --project ingestion --locked pytest evals/ -v
+echo $?
 ```
+
+To also keep the nonsecret JSON results, add `EVAL_RESULTS=/tmp/eval.json` before
+`uv run`. The helper `./scripts/run-eval.sh --manual study_guides_manual` runs this same pytest
+and then writes the receipt that promotion requires (`docs/RAG_RELEASE.md` §4–§5).
 
 `evals/test_retrieval.py` embeds each question in `evals/golden_set.yaml` with **`course-embed`**.
 That alias is fixed by the contract and ignores `rag-settings.yaml`. It then searches the
@@ -126,11 +138,11 @@ The scripts send it only as the gateway's `Authorization` header. They never pri
 to a payload or log it, and a gateway error message has any echoed key masked. Load it without
 echoing it:
 
+On the VM, from the existing Kubernetes Secret (it prints nothing), then check only its length:
+
 ```bash
-# On the VM, from the existing Kubernetes Secret (prints nothing):
 export COURSE_VIRTUAL_KEY="$(kubectl -n workbench get secret workbench-keys -o jsonpath='{.data.COURSE_VIRTUAL_KEY}' | base64 -d)"
-# Or type it without echo:
-read -rsp "Course key: " COURSE_VIRTUAL_KEY && export COURSE_VIRTUAL_KEY
+echo ${#COURSE_VIRTUAL_KEY}
 ```
 
 Never commit it, never paste it into `rag-settings.yaml`, the corpus or evidence, and keep it out
