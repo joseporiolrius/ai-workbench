@@ -1,15 +1,15 @@
 # S12 starter increment — `starter-s12-v1.0.0`
 
-**Ref:** `starter-s12-v1.0.0` (current: `starter-s12-v1.1.1`, below) (annotated tag, descendant of `starter-s10-v1.2.0`). Immutable:
+**Ref:** `starter-s12-v1.0.0` (current: `starter-s12-v1.2.0`, below) (annotated tag, descendant of `starter-s10-v1.2.0`). Immutable:
 fixes ship as a new tag, never by moving this one.
 
 ## Import
 
-Import the current tag, `starter-s12-v1.1.1`, one command per line:
+Import the current tag, `starter-s12-v1.2.0`, one command per line:
 
 ```bash
 git fetch upstream --tags
-git merge starter-s12-v1.1.1 -m "chore: import S12 starter"
+git merge starter-s12-v1.2.0 -m "chore: import S12 starter"
 git push origin main
 ```
 
@@ -36,7 +36,7 @@ when you promote an evaluated candidate (manual mode) or a `deploy-*` release pa
 
 | Path | What |
 |---|---|
-| `docs/study-guides/session-01..12-*.md`, `docs/CORPUS.md` | the versioned corpus (12 guides, 163 chunks, corpus hash `8626868a…`) and its rules |
+| `docs/study-guides/session-01..12-*.md`, `docs/CORPUS.md` | the versioned corpus (12 guides, 163 chunks, corpus hash `f166e67c…`) and its rules |
 | `evals/golden_set.yaml`, `evals/test_retrieval.py`, `evals/conftest.py`, `evals/QUALIFICATION.md` | the ten professor questions, the hit@3 ≥ 0.8 gate, the qualification record |
 | `ingestion/` (`ingest.py`, `search.py`, `rag.py`, `corpus.py`, tests, `pyproject.toml`, `uv.lock`, `.python-version`, `Dockerfile`, `entrypoint.sh`, `IMAGE.md`, `README.md`) | readable, locked ingestion/search; source of the pinned ingestion image |
 | `rag-settings.yaml` | chunking and the **ingestion** alias (`course-embed`) |
@@ -116,5 +116,21 @@ ingestion bundle and the qualification stay valid.
 - `docs/RAG_RELEASE.md` §10 gains a complete three-job workflow skeleton with the Session 9
   host-key `fingerprint:` pin.
 
-Import it as shown at the top of this file. `starter-s12-v1.0.0`, `v1.0.1` and `v1.1.0` stay
-published.
+`starter-s12-v1.0.0`, `v1.0.1` and `v1.1.0` stay published.
+
+## v1.2.0 — `starter-s12-v1.2.0` (corpus change)
+
+A content change of one study guide, so a MINOR tag: the corpus is part of the release, and a new
+corpus hash is a new corpus. Only `docs/study-guides/session-12-llmops-rag.md` changes:
+
+- `ingest.py` is described as readable (no line count).
+- Part A evaluates with plain `pytest evals/ -v` and `echo $?`; `scripts/run-eval.sh --manual`
+  writes the receipt before a promotion.
+- It names this tag, `starter-s12-v1.2.0`.
+
+Corpus: 12 guides → 163 chunks (unchanged), corpus hash `8626868a…` → `f166e67c…`. With the
+published Session 13 FAQ: 13 guides → 165 chunks. Ingestion source, settings, golden set, chart,
+scripts and the ingestion image are unchanged. The golden set (`course-embed`) and the decoy
+drill re-qualify the new corpus on a course VM; the course repository records the result.
+
+Import it as shown at the top of this file. `starter-s12-v1.1.1` stays published.
