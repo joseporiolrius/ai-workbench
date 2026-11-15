@@ -1,21 +1,93 @@
-# S09 DNS/HTTPS starter candidate
+# S09 starter: the workbench as a Helm release with DNS/HTTPS
 
-This candidate extends the canonical ESADE `starter-s09-v1.3.0` and imports the
-`starter-s08-v1.4.0` bootstrap fix. Its new immutable release tag is assigned only
-after qualification. It does not move previous tags.
+**Current ref:** `starter-s09-v1.4.1`, a docs-only PATCH of `starter-s09-v1.4.0`
+(`70be30e9b9ae9fa50e8663f59d6ccd0a2d20425b`). It adds `SECURITY.md` and corrects this
+file. The chart, the scripts, `course-artifacts.yaml` and `infra/` are identical in both
+tags. Tags are immutable: a fix is a new tag, and no tag moves.
+
+## Import
+
+Upstream is `https://github.com/joseporiolrius/ai-workbench.git`. Run the import in the
+clone on your laptop (the Terraform controller needs this code for `web_ingress_ports`),
+then pull on the VM. The session handout gives the full commit identifier of the tag:
+
+```bash
+git fetch upstream <full commit identifier from the handout>
+git merge FETCH_HEAD -m "chore: import S9 starter"
+git push origin main
+```
+
+On the VM:
+
+```bash
+cd ~/ai-workbench
+git pull origin main
+```
+
+An ordinary merge: it adds files and never deletes or rewrites your `JOURNAL.md`,
+`evidence/**`, `my-values.yaml`, `infra/terraform.tfvars`, Compose files or `pi-config/`.
+After the merge, `terraform plan` in `infra/` reports no changes.
+
+## What this increment provides (instructor-owned)
+
+| Path | What |
+|---|---|
+| `charts/ai-workbench/` | the course Helm chart **0.3.0**: pi-web-ui + Qdrant (2Gi local-path PVC), models ConfigMap, HTTPS Ingress with an HTTP redirect and a mandatory Traefik basic-auth Middleware. **Consumed, not authored.** |
+| `scripts/with-release.sh` | runs a command inside a clean detached checkout at an **exact commit SHA** (`~/releases/workbench/<sha>`); rejects dirty trees; never touches your interactive checkout |
+| `scripts/deploy.sh` | `helm upgrade --install workbench … -f my-values.yaml --atomic --wait` and a release receipt (SHA, chart, values hash, running images, readiness) |
+| `course-artifacts.yaml` | the tested inputs: UI images `ghcr.io/oriolrius/pi-web-ui:1.0.0` (label course-1.0.0) and `:1.1.0` (label course-1.1.0) with their digests, Qdrant, the gateway alias `course-chat` |
+| `infra/` | the root input `web_ingress_ports` (default `[80]`, so the plan after the merge has no changes) |
+| `SECURITY.md` | why the workbench is never public without authentication (pre-class reading) |
+
+## What YOU author in S9 (never shipped in a starter)
+
+- `my-values.yaml`: your overrides (image with its digest, models provider,
+  `existingKeysSecret`, Qdrant size, and in Lab B the ingress host
+  `wb.aNNN.dbai24.i40sys.com`, `ingress.tls.secretName` and basic-auth).
+- `.github/workflows/deploy.yml`: your CD workflow (on `deploy-*` tags, SSH, then
+  `./scripts/with-release.sh "$RELEASE_SHA" ./scripts/deploy.sh`).
+- Cluster Secrets `workbench-keys` (your course virtual key) and `workbench-basic-auth`
+  (your htpasswd file), and the Actions secrets `VM_HOST` / `VM_SSH_KEY`: **never in Git**.
+- The `wb` A record in your assigned zone, the two Terraform values below, your journal
+  and your evidence.
+
+The VM bootstrap does not install `htpasswd`. Install it one time on the VM before Lab B:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y apache2-utils
+```
+
+Do not add the package to `infra/cloud-init.yaml`: a change of the boot file makes
+Terraform plan a replacement of the VM, and the cluster data is on its disk.
+
+In `infra/terraform.tfvars` on the laptop, set both values, then review the plan
+(one security group changed in place, no replacement) and apply:
+
+```hcl
+web_ingress_cidrs = ["0.0.0.0/0"]
+web_ingress_ports = [80, 443]
+```
+
+`web_ingress_cidrs` is the list of source addresses that can reach the web ports. The
+course value is the whole internet, which is why HTTPS and basic-auth are mandatory. With
+`web_ingress_ports` alone, port 443 opens only for the VM's own address and a request
+from your laptop times out.
+
+Release discipline: commit the workflow and the **image-only** change
+(`ui.image` 1.0.0 → 1.1.0) **separately**, so a revert of the image never removes your
+workflow.
+
+## DNS/HTTPS rules
 
 For the DNS/HTTPS increment, use the assigned `wb.aNNN.dbai24.i40sys.com` hostname,
 enable basic-auth, and consume the instructor-provisioned TLS Secret through
-`ingress.tls.secretName`. Set `web_ingress_ports = [80,443]` alongside the explicit
-`web_ingress_cidrs` in Terraform. Review the plan: only the security group may
-change; do not apply a plan that replaces the retained VM. HTTP redirects to HTTPS.
+`ingress.tls.secretName`. HTTP redirects to HTTPS.
 Neither the chart nor CD owns the TLS key or ACME account state. A rollback uses a
-compatible DNS/HTTPS tag; the cluster rejects a legacy HTTP-only Ingress.
+compatible DNS/HTTPS revision; the cluster rejects a legacy HTTP-only Ingress.
 
 The instructor prepares cert-manager and DNS credentials before class. Students
-still author only their values, DNS address record, workflow and evidence. Public
-trust and cohort issuance capacity must pass the M12 release gate before classroom
-use; a staging rehearsal is not that approval.
+author only their values, DNS address record, workflow and evidence.
 
 ### Address changes and recovery
 
@@ -43,8 +115,10 @@ the student's normal browser trust store.
 
 ## Historical S09 increments (before DNS/HTTPS)
 
-The instructions below describe the earlier immutable releases and their original
-HTTP-only exercises. Use the new qualified package for the amended DNS/HTTPS course.
+The sections below describe the earlier immutable releases and their original
+HTTP-only exercises: chart 0.2.x, a `wb.<PUBLIC_IP>.sslip.io` host, port 80 only and the
+former upstream `oriolrius/ai-workbench`. They are a record. Do not follow them for the
+course: use the sections above.
 
 **Ref:** `starter-s09-v1.0.0` (annotated tag on the `starter-s09` lineage, a descendant of
 `starter-s08-v1.1.0`). The tag is **immutable**: any fix is published as a new tag
