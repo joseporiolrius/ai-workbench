@@ -12,8 +12,10 @@ ssh_public_key_path = "/absolute/path/to/dbai.pub"  # your controller-local SSH 
 # bootstrap_template_path defaults to ./cloud-init.yaml (byte-identical to the
 # controller's containers profile template). Leave unset to keep it.
 
-# Optional, only once enrolled in later sessions:
-# deploy_public_key_path     = "/absolute/path/to/deploy.pub"
+# Copy the two key lines when the controller has them
+# (console.sh status <id> -> inputs). The S5 deploy key must be there before S6:
+# deploy_public_key_path     = "/absolute/path/to/gha-deploy.pub"
 # instructor_public_key_path = "/absolute/path/to/instructor.pub"
+# Optional:
 # my_ip_cidr                 = "203.0.113.4/32"
 # app_ingress_cidrs          = ["203.0.113.4/32"]
