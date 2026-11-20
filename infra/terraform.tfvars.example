@@ -26,6 +26,9 @@ ssh_public_key_path = "/absolute/path/to/dbai.pub"  # your controller-local SSH 
 # root_volume_gb   = 30
 # web_ingress_self = true
 
-# --- S9: open port 80 for your workbench ingress (doc-11 Part B) ---
-# web_ingress_cidrs = ["0.0.0.0/0"]   # HTTPS and basic-auth are mandatory
+# --- S9: open ports 80 and 443 for your workbench ingress (Session 9 Lab B) ---
+# Set BOTH lines. web_ingress_cidrs is the list of source addresses that can reach the web
+# ports: the course value is the whole internet, so HTTPS and basic-auth are mandatory.
+# With web_ingress_ports alone, 443 opens only for the VM's own address (web_ingress_self).
+# web_ingress_cidrs = ["0.0.0.0/0"]
 # web_ingress_ports = [80, 443]        # HTTP redirects; workbench serves on HTTPS
