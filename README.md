@@ -27,7 +27,7 @@ Controller-owned state, credentials and private keys are never committed here
 (exact-SHA release + atomic deploy with receipt) and `course-artifacts.yaml`. You author
 `my-values.yaml` and `.github/workflows/deploy.yml`. See [`docs/STARTER-S09.md`](./docs/STARTER-S09.md).
 
-## S10 — monitoring (`starter-s10-v1.5.0`)
+## S10 — monitoring (`starter-s10-v1.5.1`)
 
 Prometheus + blackbox exporter + Grafana as three Helm releases installed with plain
 `helm install` commands (images fixed inline in the values files), the authenticated HTTPS

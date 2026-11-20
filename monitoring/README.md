@@ -20,7 +20,9 @@ Related handouts: [METRICS.md](METRICS.md) (every metric and how to debug an emp
 spend, AWS cost, Budget), [DNS_TLS.md](DNS_TLS.md) (HTTPS and certificate diagnostics).
 
 Run everything on the VM, from the root of your ai-workbench repository, unless a step says
-**laptop**. Keep several terminals open: port-forwards run in the foreground until you press Ctrl+C.
+**laptop**. Grafana and Prometheus each need their own terminal: their port-forward runs in the
+foreground until you press Ctrl+C. The Qdrant port-forward runs in the background of your work
+terminal (`&`).
 
 ---
 
@@ -29,12 +31,14 @@ Run everything on the VM, from the root of your ai-workbench repository, unless 
 ### 1. Probe credentials (first)
 
 The probe logs in with the **same** user as your S9 ingress. Create the namespace and the probe
-Secret. `read -s` keeps the password off the screen and out of your shell history:
+Secret. `read -s` keeps the password off the screen and out of your shell history. The hidden
+input prints no line break, so the plain `echo` after it only starts a new line:
 
 ```bash
 kubectl create namespace monitoring
 read -rp "Workbench username: " WB_USER
 read -rsp "Workbench password: " WB_PASSWORD
+echo
 kubectl -n monitoring create secret generic workbench-probe-auth --from-literal=username="$WB_USER" --from-literal=password="$WB_PASSWORD"
 ```
 
@@ -86,18 +90,6 @@ kubectl -n monitoring get pods
 Expected: `prometheus`, `blackbox`, `grafana` all `deployed`; five pods `Running`
 (prometheus-server, kube-state-metrics, node-exporter, blackbox, grafana).
 
-Open Prometheus privately (VM, then laptop):
-
-```bash
-kubectl -n monitoring port-forward svc/prometheus-server 9090:80
-```
-
-```bash
-ssh -i dbai.pem -L 9090:localhost:9090 ubuntu@<IP>
-```
-
-Browse `http://localhost:9090`. Graph: `probe_success{job="workbench-probe"}` should be `1`.
-
 ### 5. Grafana — private access
 
 ```bash
@@ -111,12 +103,18 @@ ssh -i dbai.pem -L 3000:localhost:3000 ubuntu@<IP>
 ```
 
 Browse `http://localhost:3000`, user `admin`. The chart generates the password into Secret
-`monitoring/grafana` and keeps it across upgrades. Read it on the VM straight into your password
-manager, never into a file you commit, a screenshot or your journal:
+`monitoring/grafana` and keeps it across upgrades. Send it straight to the clipboard of your
+**laptop**: it is never on the screen, in a file you commit, in a screenshot or in your journal.
+The machine reads and decodes the Secret; the laptop pipes the answer into its clipboard tool.
+Use the line of your system:
 
 ```bash
-kubectl -n monitoring get secret grafana -o jsonpath='{.data.admin-password}' | base64 -d
+ssh -i dbai.pem ubuntu@<IP> "kubectl -n monitoring get secret grafana -o jsonpath='{.data.admin-password}' | base64 -d" | pbcopy                      # macOS
+ssh -i dbai.pem ubuntu@<IP> "kubectl -n monitoring get secret grafana -o jsonpath='{.data.admin-password}' | base64 -d" | clip                        # Windows
+ssh -i dbai.pem ubuntu@<IP> "kubectl -n monitoring get secret grafana -o jsonpath='{.data.admin-password}' | base64 -d" | xclip -selection clipboard  # Linux
 ```
+
+Paste it in the login form, and save it in your password manager.
 
 The Service is `ClusterIP`: there is no public Grafana port. Do not paste `helm get manifest
 grafana` or Secret YAML into evidence: both contain the password (base64 is not encryption).
@@ -126,15 +124,12 @@ grafana` or Secret YAML into evidence: both contain the password (base64 is not 
 Qdrant serves Prometheus metrics natively on port **6333, path `/metrics`**. Look first:
 
 ```bash
-kubectl -n workbench port-forward svc/workbench-qdrant 6333:6333
+kubectl -n workbench port-forward svc/workbench-qdrant 6333:6333 &
+curl -s localhost:6333/metrics | head -20
 ```
 
-In a second terminal:
-
-```bash
-curl -s localhost:6333/metrics | head -40
-```
-
+The `&` keeps the port-forward running in the background of this terminal (`jobs` lists it,
+`kill %1` stops it). Each metric has a `# HELP` line, a `# TYPE` line and a value.
 You see `collections_vector_total` and the other gauges. The `rest_responses_*` families are
 **not there yet**: Qdrant only creates them after the first counted request to a collection
 (step 8 takes care of that).
@@ -163,17 +158,30 @@ rolls the Deployment: by default it starts the **new** Qdrant pod before stoppin
 Both would open the same volume, and only **one** Qdrant process may open a populated volume.
 Scaling to 0 first and waiting until the old pod is gone guarantees one writer at a time.
 Your data is on the PVC, not in the pod, so it survives; `helm upgrade` brings the replica back
-to 1. The port-forward from above died with the old pod: start it again.
+to 1. The port-forward from above died with the old pod: start it again (the same line with `&`).
 
 ### 7. Targets
 
-Prometheus → **Status → Targets**: the `workbench-probe` job and the Qdrant pod (job
-`kubernetes-pods`) are **UP** (Qdrant appears within about 30 s). Take
-`evidence/s10/01-targets-up.png`.
+Open Prometheus privately, the same way as Grafana, on port 9090. On the VM, in its own terminal:
+
+```bash
+kubectl -n monitoring port-forward svc/prometheus-server 9090:80
+```
+
+On the **laptop**:
+
+```bash
+ssh -i dbai.pem -L 9090:localhost:9090 ubuntu@<IP>
+```
+
+Browse `http://localhost:9090` → **Status → Target health** (the page that Prometheus 2 called
+"Targets"): the `workbench-probe` job and the Qdrant pod (job `kubernetes-pods`) are **UP**
+(Qdrant appears within about 30 s). On the **Query** page, `probe_success{job="workbench-probe"}`
+is `1`. Take `evidence/s10/01-targets-up.png`.
 
 Symptoms of a broken annotation (the app keeps answering: `/healthz` 200 in both cases):
 
-| Fault | Targets page |
+| Fault | Target health page |
 |---|---|
 | port changed to `6334` (Qdrant's gRPC port) | Qdrant target **DOWN**, `net/http: HTTP/1.x transport connection broken` |
 | annotation removed | Qdrant target **absent**; the dashboard goes flat |
@@ -223,14 +231,15 @@ shell history; replace `aNNN`):
 for i in $(seq 60); do curl -s -o /dev/null -w "%{http_code}\n" -u "$WB_USER:$WB_PASSWORD" https://wb.aNNN.dbai24.i40sys.com/; done | sort | uniq -c
 ```
 
-Expect `60 200`. A `401` means wrong credentials; `404`/`502`/`503` mean the backend is gone.
+Expect `60 200`. A `401` means wrong credentials; a `503` means that the application has no
+running pod; a `404` means that the route is gone (step 12).
 
-**Real chat**: type a few questions in the workbench UI.
+**Real chat**: send one chat turn in the workbench UI.
 
 | Workload | Goes through | Moves | Does NOT move |
 |---|---|---|---|
 | `qdrant-load.py --queries 120` | Qdrant REST only (240 calls) | Qdrant requests/min, Qdrant response time, Qdrant CPU | points stored (read-only), pi-web-ui CPU, probe, gateway spend |
-| `curl` loop | Traefik HTTPS + basic-auth → pi-web-ui `GET /` | pi-web-ui CPU/memory, node CPU | Qdrant panels (0 Qdrant calls), gateway spend (0 chat, 0 tokens) |
+| `curl` loop | Traefik HTTPS + basic-auth → pi-web-ui `GET /` | pi-web-ui CPU/memory, node CPU | Qdrant panels (0 Qdrant calls), the probe (it times its own request, one every 15 s), gateway spend (0 chat, 0 tokens) |
 | real chat | pi-web-ui → **professor's central gateway** | your key's spend on the gateway (projected by the professor) | Qdrant before S12 (no retrieval yet); nothing in your Prometheus shows tokens |
 
 `qdrant-load.py` snapshots every other collection and alias (e.g. S12's `study_guides`) before
@@ -258,7 +267,8 @@ kubectl -n workbench scale deploy/workbench-pi-web-ui --replicas=0
 
 What happens (15 s scrape and evaluation):
 
-- ~15 s: `probe_success` 1 → 0 (Traefik answers 404, no endpoint); `up{job="workbench-probe"}` stays 1.
+- ~15 s: `probe_success` 1 → 0 (Traefik answers `503 no available server`: the route exists, no
+  pod is behind it); `up{job="workbench-probe"}` stays 1.
 - next evaluation: `WorkbenchDown` **pending**.
 - 2 minutes later: **firing**. Take `evidence/s10/03-workbench-down-firing.png`.
 
@@ -284,7 +294,8 @@ kubectl -n monitoring port-forward svc/blackbox-prometheus-blackbox-exporter 911
 curl -s "localhost:9115/probe?module=workbench_authenticated&debug=true&target=https://wb.aNNN.dbai24.i40sys.com/" | grep -E 'status_code|probe_success '
 ```
 
-`status_code=401` → credential mismatch (see Rotation); `404`/`502` → backend down.
+`status_code=401` → credential mismatch (see Rotation); `503` → no running pod behind the route;
+`404` → the route itself is gone (for example a missing basic-auth Secret, step 12).
 
 ### 12. Logs
 
@@ -296,16 +307,20 @@ kubectl -n workbench logs deploy/workbench-pi-web-ui --previous
 kubectl -n kube-system logs deploy/traefik --since=5m
 ```
 
-- `/tmp/app.log` holds the old pod's `shutting down…` line and, after the restore, the new pod's
-  startup banner (`bind : 0.0.0.0:8787`). While scaled to 0, `kubectl logs deploy/…` has **no pod
-  to read**: that is why the follow started first. Stop it with `kill %1`.
+- `/tmp/app.log` ends with the old pod's `shutting down…` line. The follow reads **one** pod and
+  ends by itself when that pod is gone: there is nothing to stop, and the file does not get the
+  lines of the new pod (its startup banner `bind : 0.0.0.0:8787` is in `--since=10m`). While
+  scaled to 0, `kubectl logs deploy/…` has **no pod to read**: that is why the follow started
+  first.
 - `--previous` shows the log of the container's previous run (after a crash/restart); it errors
   if the container never restarted.
 - Traefik is the front door. While the app was at 0 replicas, Traefik answered
   `503 no available server` (the probe's `probe_http_status_code` reads 503): the request reached
-  Traefik, which had nowhere to send it. Traefik writes an error to its own log
+  Traefik, which had nowhere to send it, and Traefik writes no log line for it. Traefik writes an error to its own log
   (`kubectl -n kube-system logs deploy/traefik --since=5m`) when its configuration breaks, e.g.
-  `Error while reading basic auth middleware … secret 'workbench/workbench-basic-auth' not found`.
+  `Error while reading basic auth middleware … secret 'workbench/workbench-basic-auth' not found`;
+  then the route is dropped and users get `404`. Keep the three codes apart: `401` the password,
+  `503` no pod behind the route, `404` no route.
 
 ### 13. Cost
 
@@ -328,6 +343,7 @@ Ingress and probe must change **together**. Recreate both Secrets in place
 ```bash
 read -rp "Workbench username: " WB_USER
 read -rsp "New workbench password: " WB_PASSWORD
+echo
 umask 077
 auth_dir=$(mktemp -d)
 htpasswd -ciB "$auth_dir/users" "$WB_USER" <<< "$WB_PASSWORD"

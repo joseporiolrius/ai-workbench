@@ -37,7 +37,7 @@ What is **not** here, and why:
 
 1. **Is the name right?** Browse metric names in Grafana's metric browser or Prometheus's graph
    autocomplete. Names shift between versions; your query must match *your* `/metrics`.
-2. **Is the target there and UP?** Prometheus → Status → Targets.
+2. **Is the target there and UP?** Prometheus → Status → Target health.
    - Qdrant **absent** → the pod has no `prometheus.io/scrape: "true"` annotation
      (`kubectl -n workbench get pod -l app=workbench-qdrant -o jsonpath='{.items[0].metadata.annotations}'`).
    - Qdrant **DOWN** → wrong port/path in the annotation, or Qdrant cannot serve `/metrics`

@@ -1,13 +1,14 @@
-# S10 starter increment — `starter-s10-v1.5.0`
+# S10 starter increment — `starter-s10-v1.5.1`
 
-**Ref:** `starter-s10-v1.5.0` (annotated tag, descendant of `starter-s10-v1.4.0`). Immutable:
-fixes ship as a new tag, never by moving an existing one.
+**Ref:** `starter-s10-v1.5.1` (annotated tag, descendant of `starter-s10-v1.5.0` and of
+`starter-s09-v1.4.1`). Immutable: fixes ship as a new tag, never by moving an existing one.
+`starter-s10-v1.5.0` stays published.
 
 ## Import
 
 ```bash
 git fetch upstream --tags
-git merge starter-s10-v1.5.0 -m "chore: import S10 starter"
+git merge starter-s10-v1.5.1 -m "chore: import S10 starter"
 git push origin main
 ```
 
@@ -16,7 +17,27 @@ An ordinary merge of monitoring files. Your `my-values.yaml`, `.github/workflows
 already edited `workbenchProbe.url` in `monitoring/prometheus-values.yaml`, Git may report a
 conflict on that line: keep your own `https://wb.aNNN.dbai24.i40sys.com/` URL.
 
-## What changed since `starter-s10-v1.4.0`
+## What changed since `starter-s10-v1.5.0` (guides only)
+
+No values file, chart, script, lock file or `course-artifacts.yaml` change: the installed software
+is the same. A copy that already has v1.5.0 takes v1.5.1 as an ordinary merge.
+
+- **History:** v1.5.1 contains `starter-s09-v1.4.1` (`SECURITY.md`, the corrected S9 notes).
+- **Front-door codes** in `monitoring/README.md`: with the application at 0 replicas Traefik
+  answers `503 no available server`; `404` is a missing route (the basic-auth Secret); `401` is
+  the password.
+- **The captured log** `/tmp/app.log` ends with the old pod's `shutting down…` line; the follow
+  ends by itself.
+- **`echo` after the hidden `read -rsp`**, so the next prompt starts on its own line.
+- **Grafana password:** one command sends it from the Secret to the clipboard of the laptop
+  (`pbcopy`, `clip`, `xclip`); it is never printed.
+- **One form for each step:** Grafana before Prometheus; the Qdrant port-forward with `&` and
+  `head -20`; Prometheus on port 9090 in step 7.
+- **Menu names** of the installed versions: Prometheus **Status → Target health**; Grafana
+  **Export → Export as code → Download file**.
+- **LOAD FEST:** the `curl` loop does not move the probe; the real chat is one chat turn.
+
+## What changed in `starter-s10-v1.5.0` (since `starter-s10-v1.4.0`)
 
 - **Plain commands instead of helper scripts.** `scripts/install-monitoring.sh`,
   `scripts/loadgen.sh` and `scripts/set-workbench-credentials.sh` are removed. The runbook now

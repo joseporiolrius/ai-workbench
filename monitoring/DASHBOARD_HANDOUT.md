@@ -58,7 +58,7 @@ certificate chain and basic-auth; `up` alone is only exporter availability.
 
 | File | Shows |
 |---|---|
-| `evidence/s10/01-targets-up.png` | Prometheus Targets: the Qdrant pod and `workbench-probe` UP |
+| `evidence/s10/01-targets-up.png` | Prometheus **Status → Target health**: the Qdrant pod and `workbench-probe` UP |
 | `evidence/s10/02-dashboard-under-load.png` | your dashboard during the LOAD FEST, each panel labeled with the workload that moved it |
 | `evidence/s10/03-workbench-down-firing.png` | `WorkbenchDown` firing on the Alerts page |
 | `evidence/s10/04-budget.png` | your $25 monthly Budget with the 80 % ACTUAL alert (see [COST.md](./COST.md)) |
@@ -75,8 +75,11 @@ No passwords, tokens or keys in any screenshot or file.
    - node CPU used: `1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m]))`
    - node memory available: `node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes`
 
+   The CPU metric is a counter: it needs `rate()`. The two memory metrics are gauges: no `rate()`.
+
    Compare node headroom with the pods' usage. Screenshot: `evidence/s10/05-node-panel.png`.
-2. **Export** the dashboard (Share → Export → Save to file) and commit it as
+2. **Export** the dashboard (the **Export** menu at the top of the dashboard → **Export as code**
+   → **Download file**; older Grafana versions: Share → Export → Save to file) and commit it as
    `monitoring/dashboards/workbench.json`. Check it contains no credentials.
 3. Keep Grafana private through SSH and port-forwarding. Public HTTPS is optional and requires the
    instructor's separate hostname and certificate allocation (README, optional extension).
