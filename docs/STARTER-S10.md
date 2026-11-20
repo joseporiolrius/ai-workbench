@@ -1,15 +1,16 @@
-# S10 starter increment — `starter-s10-v1.5.2`
+# S10 starter increment — `starter-s10-v1.5.3`
 
-**Ref:** `starter-s10-v1.5.2` (annotated tag, descendant of `starter-s10-v1.5.0` and of
+**Ref:** `starter-s10-v1.5.3` (annotated tag, descendant of `starter-s10-v1.5.0` and of
 `starter-s09-v1.4.1`). Immutable: fixes ship as a new tag, never by moving an existing one.
-`starter-s10-v1.5.0` and `starter-s10-v1.5.1` stay published (v1.5.1 is v1.5.2 without the
-`grep '^# TYPE'` line of runbook step 6).
+`starter-s10-v1.5.0`, `starter-s10-v1.5.1` and `starter-s10-v1.5.2` stay published (v1.5.1 is
+v1.5.2 without the `grep '^# TYPE'` line of runbook step 6; v1.5.3 is v1.5.2 with the four
+corrections below).
 
 ## Import
 
 ```bash
 git fetch upstream --tags
-git merge starter-s10-v1.5.2 -m "chore: import S10 starter"
+git merge starter-s10-v1.5.3 -m "chore: import S10 starter"
 git push origin main
 ```
 
@@ -21,7 +22,22 @@ conflict on that line: keep your own `https://wb.aNNN.dbai24.i40sys.com/` URL.
 ## What changed since `starter-s10-v1.5.0` (guides only)
 
 No values file, chart, script, lock file or `course-artifacts.yaml` change: the installed software
-is the same. A copy that already has v1.5.0 takes v1.5.1 as an ordinary merge.
+is the same. A copy that already has v1.5.0, v1.5.1 or v1.5.2 takes v1.5.3 as an ordinary merge.
+
+New in v1.5.3, from the lab as it runs on the course machine:
+
+- **The Qdrant port-forward does not end with its pod.** Runbook step 6 now stops the old forward
+  with `kill %1` before the new one; without it the new forward answers `address already in use`
+  and the seed answers `Qdrant unreachable` (step 8 names the error).
+- **The `curl` loop moves no panel** (60 short requests in about 5 s; pi-web-ui CPU stays flat).
+  The LOAD FEST table says so.
+- **Grafana 13.2 click path** in `DASHBOARD_HANDOUT.md`: New dashboard → Add → Panel → Configure
+  visualization → Code → Run queries → Time series → Title → unit → Back; Refresh for two
+  queries; Edit visualization in the side bar.
+- **Three memory series for each pod** without `container!=""` (the container, the pod total and
+  the pause container), in `DASHBOARD_HANDOUT.md` and `METRICS.md`.
+
+Earlier, in v1.5.1 and v1.5.2:
 
 - **History:** v1.5.1 contains `starter-s09-v1.4.1` (`SECURITY.md`, the corrected S9 notes).
 - **Front-door codes** in `monitoring/README.md`: with the application at 0 replicas Traefik

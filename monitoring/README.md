@@ -160,7 +160,20 @@ rolls the Deployment: by default it starts the **new** Qdrant pod before stoppin
 Both would open the same volume, and only **one** Qdrant process may open a populated volume.
 Scaling to 0 first and waiting until the old pod is gone guarantees one writer at a time.
 Your data is on the PVC, not in the pod, so it survives; `helm upgrade` brings the replica back
-to 1. The port-forward from above died with the old pod: start it again (the same line with `&`).
+to 1.
+
+The port-forward from above does **not** end with the old pod. It keeps port 6333 and points at a
+pod that is gone. Stop it, then start a new one:
+
+```bash
+kill %1
+kubectl -n workbench port-forward svc/workbench-qdrant 6333:6333 &
+```
+
+Press Enter one more time: the shell says `Terminated` for job 1, and `jobs` lists only the new
+forward. Without the `kill`, the second forward answers `Unable to listen on port 6333 … address
+already in use` and exits, and the seed of step 8 fails with `Qdrant unreachable`. If `kill %1`
+answers `no such job`, the old forward has ended already: start the new one.
 
 ### 7. Targets
 
@@ -194,11 +207,14 @@ Symptoms of a broken annotation (the app keeps answering: `/healthz` 200 in both
 
 ### 8. Seed the demo collection (end of block A)
 
-With the Qdrant port-forward running:
+With the new Qdrant port-forward of step 6 running (`jobs` lists it):
 
 ```bash
 uv run --project monitoring --locked python scripts/qdrant-load.py --seed
 ```
+
+`ERROR: Qdrant unreachable` means that no forward points at the running pod: do the `kill %1` and
+the port-forward line of step 6 again, then run the seed again.
 
 It (re)creates **only** the collection `monitoring_demo` (500 deterministic 4-d points, seed 1010)
 and touches nothing else. Two effects: points stored rises, and the first counted requests make
@@ -217,7 +233,8 @@ Check every metric name against [METRICS.md](METRICS.md) and your own `/metrics`
 
 ### 10. LOAD FEST: make each signal explainable
 
-Three kinds of traffic reach three different places. Run them one at a time and label which one
+Three kinds of traffic reach three different places. One of them moves no panel, and that is an
+answer too. Run them one at a time and label which one
 moved each panel (`evidence/s10/02-dashboard-under-load.png`).
 
 **Synthetic Qdrant** (Qdrant port-forward running):
@@ -241,7 +258,7 @@ running pod; a `404` means that the route is gone (step 12).
 | Workload | Goes through | Moves | Does NOT move |
 |---|---|---|---|
 | `qdrant-load.py --queries 120` | Qdrant REST only (240 calls) | Qdrant requests/min, Qdrant response time, Qdrant CPU | points stored (read-only), pi-web-ui CPU, probe, gateway spend |
-| `curl` loop | Traefik HTTPS + basic-auth → pi-web-ui `GET /` | pi-web-ui CPU/memory, node CPU | Qdrant panels (0 Qdrant calls), the probe (it times its own request, one every 15 s), gateway spend (0 chat, 0 tokens) |
+| `curl` loop | Traefik HTTPS + basic-auth → pi-web-ui `GET /` | no panel: 60 short requests end in about 5 s, too light for the 5-minute CPU rate (measured: pi-web-ui stayed at about 0.003 cores) | pi-web-ui CPU, Qdrant panels (0 Qdrant calls), the probe (it times its own request, one every 15 s), gateway spend (0 chat, 0 tokens) |
 | real chat | pi-web-ui → **professor's central gateway** | your key's spend on the gateway (projected by the professor) | Qdrant before S12 (no retrieval yet); nothing in your Prometheus shows tokens |
 
 `qdrant-load.py` snapshots every other collection and alias (e.g. S12's `study_guides`) before

@@ -9,8 +9,22 @@ Before you start: Qdrant is annotated, its target is UP, and you ran
 
 ## Panels (one bingo square each)
 
-For each panel: **Dashboards → New → Add visualization → datasource `Prometheus` → Code**,
-paste the query, set the title and the unit (**Standard options → Unit**), **Apply**.
+Click path in the installed Grafana (13.2), first panel: **Dashboards → New → New dashboard**. In
+the pane **Add**, click **Panel**, then **Configure visualization**. The data source `Prometheus`
+is selected already. Then, for each panel:
+
+1. Switch the query editor from **Builder** to **Code** and type the query.
+2. Click **Run queries**.
+3. Take the suggestion **Time series**.
+4. Type the **Title**.
+5. Type `unit` in **Search options**, and select the unit of the table (**Standard options → Unit**).
+6. Click **Back**: you are on the dashboard again.
+
+For the next panel: **Add → Panel → Configure visualization**. On a full dashboard the new panel is
+under the visible part: the side bar has the button **Edit visualization** for it. In a panel with
+two queries, **Add query** makes the second row; each row has its own **Run queries** button, and
+**Refresh** at the top runs both. Older Grafana versions name these steps **Add visualization**
+and **Apply**.
 
 | # | Title | Query | Unit | Signal |
 |---|---|---|---|---|
@@ -30,7 +44,8 @@ Notes:
 - **Panel 5**: two queries in one panel (or two panels). `probe_success` 1 = an authenticated
   HTTPS request through Traefik got a 2xx.
 
-Save the dashboard as **Workbench**.
+Save the dashboard: **Save**, name **Workbench**, **Save**. To change it later: **Edit**, your
+changes, **Save**, **Exit edit**.
 
 Add certificate days-remaining and readiness panels using the queries in
 [DNS_TLS.md](DNS_TLS.md). A healthy HTTPS probe validates the assigned hostname,
@@ -39,11 +54,13 @@ certificate chain and basic-auth; `up` alone is only exporter availability.
 ## Two "why" questions (answer them in your journal)
 
 1. **Panel 4:** run `container_memory_working_set_bytes{namespace="workbench"}` **without**
-   `container!=""`. Why is there an extra series per pod whose `container` label is empty, and
-   what would happen to your `sum by (pod)` if you kept it? (Hint: cAdvisor also reports the
-   whole pod's cgroup, an aggregate of its containers.)
-2. **Panel 3:** `max by (endpoint)` shows one line per REST endpoint. During the LOAD FEST,
-   **which endpoint** carries the queries, and which one would you put on an alert? Why does a
+   `container!=""`. You get **three** series for each pod. Why do two of them have an empty
+   `container` label, and what would happen to your `sum by (pod)` if you kept them? (Hint:
+   cAdvisor also reports the whole pod's cgroup, an aggregate of its containers, and the small
+   pause container that holds the network of the pod.)
+2. **Panel 3:** `max by (endpoint)` shows one line per REST endpoint. After the seed the legend
+   has only `points` and `points/count`; a third line shows up with the LOAD FEST.
+   **Which endpoint** carries the queries, and which one would you put on an alert? Why does a
    collection-listing endpoint tell you little about your users?
 
 ## Checks before you call a panel done
@@ -51,8 +68,9 @@ certificate chain and basic-auth; `up` alone is only exporter availability.
 - It shows data (not "No data") over the last 15 minutes.
 - Counters are inside `rate()`/`increase()`; the average-duration **gauge** is not.
 - Each panel has the unit from the table.
-- You can say which workload moves it (see the LOAD FEST table in [README.md](./README.md)):
-  `qdrant-load.py --queries 120`, the `curl` loop, or a real chat.
+- You can say which workload moves it, or that none does (see the LOAD FEST table in
+  [README.md](./README.md)): `qdrant-load.py --queries 120` moves the Qdrant panels; the `curl`
+  loop and a real chat move no panel.
 
 ## Evidence (commit exactly these paths)
 

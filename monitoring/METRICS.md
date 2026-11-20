@@ -10,7 +10,7 @@ query goes into a panel, especially anything an AI assistant wrote.
 | `rest_responses_total{method,endpoint,status}` | **counter** | Qdrant `:6333/metrics` | `kubernetes-pods` | REST calls served. Always `rate()`/`increase()`. Requests/min = `sum(rate(rest_responses_total[5m])) * 60` |
 | `rest_responses_avg_duration_seconds{method,endpoint,status}` | **gauge** (Qdrant's own average) | Qdrant `:6333/metrics` | `kubernetes-pods` | **never `rate()` it**. Use `max by (endpoint)` or filter `endpoint=~".*points/query.*"` |
 | `rest_responses_duration_seconds_bucket{method,endpoint,status,le}` (+ `_sum`, `_count`) | **histogram** | Qdrant `:6333/metrics` | `kubernetes-pods` | real latency distribution. p95 = `histogram_quantile(0.95, sum(rate(rest_responses_duration_seconds_bucket[5m])) by (le))` |
-| `container_cpu_usage_seconds_total{namespace,pod,container}` | counter | kubelet / cAdvisor | `kubernetes-nodes-cadvisor` | `rate(...[5m])` = cores. Filter `container!=""` to drop the pod-level aggregate series |
+| `container_cpu_usage_seconds_total{namespace,pod,container}` | counter | kubelet / cAdvisor | `kubernetes-nodes-cadvisor` | `rate(...[5m])` = cores. Filter `container!=""` to drop the two series with an empty `container` label (the pod-level aggregate and the pause container): three series for each pod without the filter |
 | `container_memory_working_set_bytes{namespace,pod,container}` | gauge | kubelet / cAdvisor | `kubernetes-nodes-cadvisor` | same `container!=""` filter |
 | `node_cpu_seconds_total{mode}` | counter | node-exporter DaemonSet | `kubernetes-service-endpoints` | node CPU used = `1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m]))` |
 | `node_memory_MemAvailable_bytes`, `node_memory_MemTotal_bytes` | gauge | node-exporter | `kubernetes-service-endpoints` | node headroom; what OOMs you |
@@ -35,8 +35,9 @@ What is **not** here, and why:
 
 ## Empty or missing series: diagnosis
 
-1. **Is the name right?** Browse metric names in Grafana's metric browser or Prometheus's graph
-   autocomplete. Names shift between versions; your query must match *your* `/metrics`.
+1. **Is the name right?** Type the name in the **Metric** field of Grafana's query **Builder** (a name that
+   does not exist gets only the offer "Use custom value") or use the autocomplete of the Prometheus
+   **Query** page. Names shift between versions; your query must match *your* `/metrics`.
 2. **Is the target there and UP?** Prometheus → Status → Target health.
    - Qdrant **absent** → the pod has no `prometheus.io/scrape: "true"` annotation
      (`kubectl -n workbench get pod -l app=workbench-qdrant -o jsonpath='{.items[0].metadata.annotations}'`).
