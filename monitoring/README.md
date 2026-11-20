@@ -126,10 +126,12 @@ Qdrant serves Prometheus metrics natively on port **6333, path `/metrics`**. Loo
 ```bash
 kubectl -n workbench port-forward svc/workbench-qdrant 6333:6333 &
 curl -s localhost:6333/metrics | head -20
+curl -s localhost:6333/metrics | grep '^# TYPE'
 ```
 
 The `&` keeps the port-forward running in the background of this terminal (`jobs` lists it,
-`kill %1` stops it). Each metric has a `# HELP` line, a `# TYPE` line and a value.
+`kill %1` stops it). The first 20 lines show the format: each metric has a `# HELP` line, a
+`# TYPE` line and a value. The `grep` keeps only the type lines: every metric name with its type.
 You see `collections_vector_total` and the other gauges. The `rest_responses_*` families are
 **not there yet**: Qdrant only creates them after the first counted request to a collection
 (step 8 takes care of that).

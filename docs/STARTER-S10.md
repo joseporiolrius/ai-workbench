@@ -1,14 +1,15 @@
-# S10 starter increment — `starter-s10-v1.5.1`
+# S10 starter increment — `starter-s10-v1.5.2`
 
-**Ref:** `starter-s10-v1.5.1` (annotated tag, descendant of `starter-s10-v1.5.0` and of
+**Ref:** `starter-s10-v1.5.2` (annotated tag, descendant of `starter-s10-v1.5.0` and of
 `starter-s09-v1.4.1`). Immutable: fixes ship as a new tag, never by moving an existing one.
-`starter-s10-v1.5.0` stays published.
+`starter-s10-v1.5.0` and `starter-s10-v1.5.1` stay published (v1.5.1 is v1.5.2 without the
+`grep '^# TYPE'` line of runbook step 6).
 
 ## Import
 
 ```bash
 git fetch upstream --tags
-git merge starter-s10-v1.5.1 -m "chore: import S10 starter"
+git merge starter-s10-v1.5.2 -m "chore: import S10 starter"
 git push origin main
 ```
 
@@ -32,7 +33,7 @@ is the same. A copy that already has v1.5.0 takes v1.5.1 as an ordinary merge.
 - **Grafana password:** one command sends it from the Secret to the clipboard of the laptop
   (`pbcopy`, `clip`, `xclip`); it is never printed.
 - **One form for each step:** Grafana before Prometheus; the Qdrant port-forward with `&` and
-  `head -20`; Prometheus on port 9090 in step 7.
+  `head -20`, then `grep '^# TYPE'` for every name with its type; Prometheus on port 9090 in step 7.
 - **Menu names** of the installed versions: Prometheus **Status → Target health**; Grafana
   **Export → Export as code → Download file**.
 - **LOAD FEST:** the `curl` loop does not move the probe; the real chat is one chat turn.
