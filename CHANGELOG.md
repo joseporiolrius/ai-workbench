@@ -30,7 +30,7 @@ adoption increment** (RECOVERY-03).
     template (`sha256 137bb7d5…`).
   - `modules/workspace/` — pinned shared module (RECOVERY-01) vendored verbatim
     from `oriolrius/ec2-console @ 78281ae`; `k3s_enabled` intentionally absent
-    (pre-S8 interface).
+    (pre-S7 interface).
   - `.terraform.lock.hcl` — pinned provider lock (`hashicorp/aws` 5.100.0).
   - `terraform.tfvars.example`, `backend.hcl.example` — non-secret inputs and
     backend schema to copy from the controller.
