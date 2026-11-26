@@ -3,6 +3,13 @@
 All notable changes to the DBAI **ai-workbench** course project are documented
 here. This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [starter-s11-v2.0.1] - 2026-11-26
+
+### Fixed
+- `docs/STARTER-S11.md` gives the current corpus (12 guides, 162 chunks, `f147e899…`); the
+  `ingestion/README.md` example expects 162 points; `ingestion/IMAGE.md` marks its counts as
+  measured on the earlier corpus. No corpus, code or chart change.
+
 ## [DBAI 26/27 numbering] - 2026-11-26
 
 ### Changed

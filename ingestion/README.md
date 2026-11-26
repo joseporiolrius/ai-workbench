@@ -128,7 +128,7 @@ Every failure prints `ERROR: …` and exits **1**. The order of the steps limits
    If even that fails, it prints a warning that the collection is **not** a complete candidate.
 
 Every point carries `corpus_chunks`, so `search.py` (and the evaluator) refuse any collection
-whose exact point count differs: `collection … is INCOMPLETE (123 points, expected 163)`. Re-run
+whose exact point count differs: `collection … is INCOMPLETE (123 points, expected 162)`. Re-run
 ingestion to recreate an unpromoted candidate.
 
 ## Secrets

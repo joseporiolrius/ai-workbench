@@ -15,7 +15,7 @@ The image contains no course source, settings or study guides. The Job mounts th
 revision at `/workspace`, and the entrypoint runs `python ingestion/ingest.py` from there. A new
 study guide, a settings change or an edit to `ingest.py` therefore reaches the Job **without a
 rebuild**. The same digest ran three different bundles and produced three different candidates
-(12 docs → 163 chunks, 13 docs → 164, `chunk_size 600` → 231).
+(12 docs → 163 chunks, 13 docs → 164, `chunk_size 600` → 231; measured on the corpus before decision-15. The DBAI 26/27 corpus gives 12 docs → 162 chunks and 13 docs → 164).
 
 ## Failure modes (exit 2, before any write)
 

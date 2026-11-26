@@ -35,7 +35,7 @@ Prometheus + blackbox exporter + Grafana as three Helm releases installed with p
 annotations, build and export the dashboard, and add the node-saturation panel. See
 [`docs/STARTER-S09.md`](./docs/STARTER-S09.md) and [`monitoring/README.md`](./monitoring/README.md).
 
-## S11 — retrieval and gated corpus release (`starter-s11-v2.0.0`)
+## S11 — retrieval and gated corpus release (`starter-s11-v2.0.1`)
 
 The study-guide corpus, readable ingestion/search, the retrieval evaluator, the chart's
 `search_docs` extension (0.3.0, off by default) and the release helpers that make a corpus change
