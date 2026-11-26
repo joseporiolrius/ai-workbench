@@ -1,5 +1,5 @@
-# Canonical module inputs (RECOVERY-R002). The pre-S8 interface intentionally
-# does NOT include k3s_enabled — that arrives with the S8 profile boundary.
+# Canonical module inputs (RECOVERY-R002). The pre-S7 interface intentionally
+# does NOT include k3s_enabled — that arrives with the S7 profile boundary.
 
 variable "student_id" {
   description = "Per-student/environment identity (non-secret); used in names/tags."
@@ -109,7 +109,7 @@ variable "root_volume_gb" {
 }
 
 variable "web_ingress_cidrs" {
-  description = "Explicit CIDRs allowed on TCP 80 (the S9 ingress rule). Empty = port 80 closed."
+  description = "Explicit CIDRs allowed on TCP 80 (the S8 ingress rule). Empty = port 80 closed."
   type        = list(string)
   default     = []
 }
@@ -121,13 +121,13 @@ variable "web_ingress_self" {
 }
 
 variable "user_data_replace_on_change" {
-  description = "Replace the instance when first-boot configuration changes. Enable for the deliberate S8 k3s transition; false preserves earlier profile adoption."
+  description = "Replace the instance when first-boot configuration changes. Enable for the deliberate S7 k3s transition; false preserves earlier profile adoption."
   type        = bool
   default     = false
 }
 
 variable "k3s_enabled" {
-  description = "S8 boundary: install pinned k3s, kubectl and Helm."
+  description = "S7 boundary: install pinned k3s, kubectl and Helm."
   type        = bool
   default     = false
 }

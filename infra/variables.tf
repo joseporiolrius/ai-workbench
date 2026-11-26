@@ -48,7 +48,7 @@ variable "bootstrap_template_path" {
 }
 
 variable "instance_type" {
-  description = "EC2 instance type. Containers profile (S4–S7) is t3.medium."
+  description = "EC2 instance type. Containers profile (S4–S6 and the midterm) is t3.medium."
   type        = string
   default     = "t3.medium"
 }
@@ -66,12 +66,12 @@ variable "cost_tags" {
 }
 
 variable "k3s_enabled" {
-  description = "S8: enable the pinned k3s platform on the operations (t3.large) phase."
+  description = "S7: enable the pinned k3s platform on the operations (t3.large) phase."
   type        = bool
   default     = false
 }
 
-# operations-0.3.0 (S8+, from starter v1.3.0): must equal what the controller applied.
+# operations-0.3.0 (S7+, from starter v1.3.0): must equal what the controller applied.
 variable "root_volume_gb" {
   description = "Root volume size in GB (25 before operations-0.3.0; 30 from operations-0.3.0)."
   type        = number
@@ -79,13 +79,13 @@ variable "root_volume_gb" {
 }
 
 variable "web_ingress_cidrs" {
-  description = "Explicit CIDRs allowed on TCP 80 (your S9 ingress rule)."
+  description = "Explicit CIDRs allowed on TCP 80 (your S8 ingress rule)."
   type        = list(string)
   default     = []
 }
 
 variable "web_ingress_self" {
-  description = "Allow TCP 80 from the VM's own EIP so the S10 probe (wb.<EIP>.sslip.io) reaches Traefik."
+  description = "Allow TCP 80 from the VM's own EIP so the S9 probe (wb.<EIP>.sslip.io) reaches Traefik."
   type        = bool
   default     = false
 }

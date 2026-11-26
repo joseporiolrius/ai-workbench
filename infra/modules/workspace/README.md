@@ -10,7 +10,7 @@ S6 adoption changes the editable root path — **not** resource identity
 
 Terraform **≥ 1.9**, AWS provider **~> 5.0**. Consuming roots commit their
 `.terraform.lock.hcl`. `k3s_enabled` is intentionally **absent** from this
-pre-S8 interface; it is introduced only at the S8 boundary.
+pre-S7 interface; it is introduced only at the S7 boundary.
 
 ## Inputs
 
@@ -27,7 +27,7 @@ pre-S8 interface; it is introduced only at the S8 boundary.
 | `instance_type` | yes | from the phase profile |
 | `app_ingress_cidrs` | no | explicit CIDRs for application ports (default: none) |
 | `root_volume_gb` | no | root gp3 size in GB, 25–100 (default 25; `operations-0.3.0` uses 30) |
-| `web_ingress_cidrs` | no | explicit CIDRs allowed on TCP 80, the S9 ingress rule (default: none, port 80 closed) |
+| `web_ingress_cidrs` | no | explicit CIDRs allowed on TCP 80, the S8 ingress rule (default: none, port 80 closed) |
 | `web_ingress_self` | no | also allow TCP 80 from the VM's own EIP /32 (default false; `operations-0.3.0`: true). In-cluster probes of `wb.<EIP>.sslip.io` hairpin through the EIP |
 | `cost_tags` | no | extra tags merged onto every resource |
 
