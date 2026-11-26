@@ -50,4 +50,4 @@ Stage files by explicit path. `.gitignore` ignores plans named `*.tfplan` or
 `*.plan`, and it does **not** ignore a plan saved as plain `tfplan`.
 
 Only after a clean zero-change plan do you own the lifecycle (edit, then
-`apply` / rebuild). `k3s_enabled` is **not** part of this pre-S8 interface.
+`apply` / rebuild). `k3s_enabled` is **not** part of this pre-S7 interface.

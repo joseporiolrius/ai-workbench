@@ -1,5 +1,5 @@
-# Canonical module inputs (RECOVERY-R002). The pre-S8 interface intentionally
-# does NOT include k3s_enabled — that arrives with the S8 profile boundary.
+# Canonical module inputs (RECOVERY-R002). The pre-S7 interface intentionally
+# does NOT include k3s_enabled — that arrives with the S7 profile boundary.
 
 variable "student_id" {
   description = "Per-student/environment identity (non-secret); used in names/tags."

@@ -15,12 +15,16 @@ Because the module code and the `module "workspace"` block name match the
 controller root exactly, every resource keeps the same address
 (`module.workspace.aws_*`) — the basis for the zero-change adoption plan.
 
+**Session numbers (decision-15).** The Terraform code is exactly the pinned revision. Only
+comment lines and `README.md` text that name a session use the DBAI 26/27 numbers, the same
+text as ec2-console v1.16.2.
+
 **Do not edit the vendored module here.** A module change is a course-wide
 concern: it is made in `ec2-console`, re-pinned, and re-vendored. The
-`k3s_enabled` input is intentionally absent from this pre-S8 interface.
+`k3s_enabled` input is intentionally absent from this pre-S7 interface.
 
 `infra/cloud-init.yaml` is likewise byte-identical to the controller's
 containers-profile bootstrap template
 (`ec2-console dbai/profiles/containers/cloud-init.yaml.tftpl`):
 
-    sha256(infra/cloud-init.yaml) = 137bb7d571dd0434ecb589a0d080a6e45b9f5a69efdb7425bb87a173d817829a
+    sha256(infra/cloud-init.yaml) = a00cc6691208ce9fa370015e3fd1ce9b1990791815df11ca14b705f9b4c2bff2

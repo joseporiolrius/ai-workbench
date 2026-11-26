@@ -14,7 +14,7 @@ coursework across the sessions: the application, its Docker/Compose and
 the controller's workspace at the **same** module, provider and resource
 addresses, so adoption is a zero-change plan (doc-18 §4). It is **additive** —
 it does not modify or remove the app, Compose, `pi-config`, journals or evidence
-authored in earlier sessions, and it does **not** introduce the S8-only
+authored in earlier sessions, and it does **not** introduce the S7-only
 `k3s_enabled`. See [`infra/README.md`](./infra/README.md) and
 [`infra/EQUIVALENCE.md`](./infra/EQUIVALENCE.md).
 

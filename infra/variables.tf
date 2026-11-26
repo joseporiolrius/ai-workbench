@@ -48,7 +48,7 @@ variable "bootstrap_template_path" {
 }
 
 variable "instance_type" {
-  description = "EC2 instance type. Containers profile (S4–S7) is t3.medium."
+  description = "EC2 instance type. Containers profile (S4–S6 and the midterm) is t3.medium."
   type        = string
   default     = "t3.medium"
 }

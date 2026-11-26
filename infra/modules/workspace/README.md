@@ -10,7 +10,7 @@ S6 adoption changes the editable root path — **not** resource identity
 
 Terraform **≥ 1.9**, AWS provider **~> 5.0**. Consuming roots commit their
 `.terraform.lock.hcl`. `k3s_enabled` is intentionally **absent** from this
-pre-S8 interface; it is introduced only at the S8 boundary.
+pre-S7 interface; it is introduced only at the S7 boundary.
 
 ## Inputs
 

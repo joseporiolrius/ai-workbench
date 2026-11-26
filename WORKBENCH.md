@@ -44,7 +44,7 @@ ssh -i dbai.pem -L 8787:127.0.0.1:8787 ubuntu@<VM_IP>
 - Named volumes `pi-data` + `qdrant-data` and the `pi-config/` chat sessions survive `docker compose down && up`.
   **Never `down -v` in the normal lab** — that erases your data.
 
-## Before retrieval (S12)
+## Before retrieval (S11)
 
 Qdrant starts with **no collections** (`GET /collections` → `[]`); no study-guide
 retrieval extension or corpus is active yet.
