@@ -1,4 +1,4 @@
-"""S10 synthetic Qdrant workload — monitoring traffic, not RAG.
+"""S9 synthetic Qdrant workload — monitoring traffic, not RAG.
 
 Run from the ai-workbench root with a Qdrant port-forward open
 (`kubectl -n workbench port-forward svc/workbench-qdrant 6333:6333`):
@@ -15,7 +15,7 @@ Run from the ai-workbench root with a Qdrant port-forward open
 --cleanup   deletes ONLY monitoring_demo.
 
 No embedding model, no gateway, no course key. Every other collection and alias
-(e.g. S12's study_guides) is snapshotted before and verified unchanged after;
+(e.g. S11's study_guides) is snapshotted before and verified unchanged after;
 any change, a missing demo collection, or an unreachable Qdrant exits nonzero.
 Env: QDRANT_URL (default http://localhost:6333).
 """
@@ -32,7 +32,7 @@ import httpx
 COLLECTION = "monitoring_demo"
 DIM = 4
 POINTS = 500
-SEED = 1010  # S10
+SEED = 1010  # S9
 
 
 def vectors(n: int, seed: int) -> list[list[float]]:

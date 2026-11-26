@@ -1,186 +1,101 @@
-# S09 starter: the workbench as a Helm release with DNS/HTTPS
+# S9 starter increment — `starter-s09-v2.0.0`
 
-**Current ref:** `starter-s09-v1.4.1`, a docs-only PATCH of `starter-s09-v1.4.0`
-(`70be30e9b9ae9fa50e8663f59d6ccd0a2d20425b`). It adds `SECURITY.md` and corrects this
-file. The chart, the scripts, `course-artifacts.yaml` and `infra/` are identical in both
-tags. Tags are immutable: a fix is a new tag, and no tag moves.
+**Ref:** `starter-s09-v2.0.0` (annotated tag, descendant of `starter-s08-v2.0.0`). It carries the
+DBAI 26/27 session numbers (decision-15). Immutable: fixes ship as a new tag, never by
+moving an existing one.
 
 ## Import
 
-Upstream is `https://github.com/joseporiolrius/ai-workbench.git`. Run the import in the
-clone on your laptop (the Terraform controller needs this code for `web_ingress_ports`),
-then pull on the VM. The session handout gives the full commit identifier of the tag:
-
 ```bash
-git fetch upstream <full commit identifier from the handout>
-git merge FETCH_HEAD -m "chore: import S9 starter"
-git push origin main
-```
-
-On the VM:
-
-```bash
-cd ~/ai-workbench
-git pull origin main
-```
-
-An ordinary merge: it adds files and never deletes or rewrites your `JOURNAL.md`,
-`evidence/**`, `my-values.yaml`, `infra/terraform.tfvars`, Compose files or `pi-config/`.
-After the merge, `terraform plan` in `infra/` reports no changes.
-
-## What this increment provides (instructor-owned)
-
-| Path | What |
-|---|---|
-| `charts/ai-workbench/` | the course Helm chart **0.3.0**: pi-web-ui + Qdrant (2Gi local-path PVC), models ConfigMap, HTTPS Ingress with an HTTP redirect and a mandatory Traefik basic-auth Middleware. **Consumed, not authored.** |
-| `scripts/with-release.sh` | runs a command inside a clean detached checkout at an **exact commit SHA** (`~/releases/workbench/<sha>`); rejects dirty trees; never touches your interactive checkout |
-| `scripts/deploy.sh` | `helm upgrade --install workbench … -f my-values.yaml --atomic --wait` and a release receipt (SHA, chart, values hash, running images, readiness) |
-| `course-artifacts.yaml` | the tested inputs: UI images `ghcr.io/oriolrius/pi-web-ui:1.0.0` (label course-1.0.0) and `:1.1.0` (label course-1.1.0) with their digests, Qdrant, the gateway alias `course-chat` |
-| `infra/` | the root input `web_ingress_ports` (default `[80]`, so the plan after the merge has no changes) |
-| `SECURITY.md` | why the workbench is never public without authentication (pre-class reading) |
-
-## What YOU author in S9 (never shipped in a starter)
-
-- `my-values.yaml`: your overrides (image with its digest, models provider,
-  `existingKeysSecret`, Qdrant size, and in Lab B the ingress host
-  `wb.aNNN.dbai24.i40sys.com`, `ingress.tls.secretName` and basic-auth).
-- `.github/workflows/deploy.yml`: your CD workflow (on `deploy-*` tags, SSH, then
-  `./scripts/with-release.sh "$RELEASE_SHA" ./scripts/deploy.sh`).
-- Cluster Secrets `workbench-keys` (your course virtual key) and `workbench-basic-auth`
-  (your htpasswd file), and the Actions secrets `VM_HOST` / `VM_SSH_KEY`: **never in Git**.
-- The `wb` A record in your assigned zone, the two Terraform values below, your journal
-  and your evidence.
-
-The VM bootstrap does not install `htpasswd`. Install it one time on the VM before Lab B:
-
-```bash
-sudo apt-get update
-sudo apt-get install -y apache2-utils
-```
-
-Do not add the package to `infra/cloud-init.yaml`: a change of the boot file makes
-Terraform plan a replacement of the VM, and the cluster data is on its disk.
-
-In `infra/terraform.tfvars` on the laptop, set both values, then review the plan
-(one security group changed in place, no replacement) and apply:
-
-```hcl
-web_ingress_cidrs = ["0.0.0.0/0"]
-web_ingress_ports = [80, 443]
-```
-
-`web_ingress_cidrs` is the list of source addresses that can reach the web ports. The
-course value is the whole internet, which is why HTTPS and basic-auth are mandatory. With
-`web_ingress_ports` alone, port 443 opens only for the VM's own address and a request
-from your laptop times out.
-
-Release discipline: commit the workflow and the **image-only** change
-(`ui.image` 1.0.0 → 1.1.0) **separately**, so a revert of the image never removes your
-workflow.
-
-## DNS/HTTPS rules
-
-For the DNS/HTTPS increment, use the assigned `wb.aNNN.dbai24.i40sys.com` hostname,
-enable basic-auth, and consume the instructor-provisioned TLS Secret through
-`ingress.tls.secretName`. HTTP redirects to HTTPS.
-Neither the chart nor CD owns the TLS key or ACME account state. A rollback uses a
-compatible DNS/HTTPS revision; the cluster rejects a legacy HTTP-only Ingress.
-
-The instructor prepares cert-manager and DNS credentials before class. Students
-author only their values, DNS address record, workflow and evidence.
-
-### Address changes and recovery
-
-The certificate identifies the hostname, not the EC2 address. Keep the allocated
-Elastic IP when stopping and starting the VM. For an intentional replacement,
-verify the new VM and its external controller state first, recover the existing
-TLS/ACME Secrets through the instructor's private recovery procedure, then update
-only the assigned hostname's A record. Allow its 300-second TTL to expire and
-verify both authoritative servers before releasing the old address. Never create
-another certificate just to change an A record or to rerun a deployment.
-
-Keep `ingress.host`, `ingress.tls.secretName` and `ingress.basicAuth` unchanged in
-image-only commits and reverts. Use `helm history workbench -n workbench` to select
-a compatible HTTPS revision for rollback. Re-running a pre-HTTPS starter is not a
-supported downgrade: the instructor's admission policy rejects its plain-HTTP
-Ingress. Do not remove that policy to make an old deployment succeed. Certificates,
-the ACME account, TSIG credentials and application identity Secrets remain outside
-the chart's ownership; do not delete them during rollback or import.
-
-Qualification uses one short chat request with automatic retries disabled. Bound
-the model's response tokens to the temporary gateway key's allowance; a 429 means
-stop and diagnose the request, not raise a quota or start another retry loop.
-Staging roots belong only in the isolated qualification client's CA file, never
-the student's normal browser trust store.
-
-## Historical S09 increments (before DNS/HTTPS)
-
-The sections below describe the earlier immutable releases and their original
-HTTP-only exercises: chart 0.2.x, a `wb.<PUBLIC_IP>.sslip.io` host, port 80 only and the
-former upstream `oriolrius/ai-workbench`. They are a record. Do not follow them for the
-course: use the sections above.
-
-**Ref:** `starter-s09-v1.0.0` (annotated tag on the `starter-s09` lineage, a descendant of
-`starter-s08-v1.1.0`). The tag is **immutable**: any fix is published as a new tag
-(`starter-s09-v1.0.1`, `-v1.1.0` …), never by moving this one.
-
-## Import (history already connected at S4)
-
-```bash
-git remote add upstream https://github.com/oriolrius/ai-workbench.git   # fresh clones only
 git fetch upstream --tags
-git merge starter-s09-v1.0.0 -m "chore: import S9 starter"
+git merge starter-s09-v2.0.0 -m "chore: import S9 starter"
 git push origin main
 ```
 
-An ordinary merge: it **adds** files and never deletes or rewrites your `JOURNAL.md`,
-`evidence/**`, `screenshots/**`, `my-values.yaml` (if you had started one), `infra/`, Compose
-or `pi-config/`. Retained-file check (instructor): `esade-devops scripts/check-starter-inventory.py
---retained-check <repo> <before> <after>`.
+An ordinary merge of monitoring files. Your `my-values.yaml`, `.github/workflows/deploy.yml`,
+`JOURNAL.md`, `evidence/**`, `infra/`, chart, Compose and `pi-config/` are untouched. If you had
+already edited `workbenchProbe.url` in `monitoring/prometheus-values.yaml`, Git may report a
+conflict on that line: keep your own `https://wb.aNNN.dbai24.i40sys.com/` URL.
 
-## What this increment provides (instructor-owned)
+## Lab notes (from the recorded course run)
+
+The values files, chart, scripts, lock file and `course-artifacts.yaml` are the qualified set.
+
+- **The Qdrant port-forward does not end with its pod.** Runbook step 6 now stops the old forward
+  with `kill %1` before the new one; without it the new forward answers `address already in use`
+  and the seed answers `Qdrant unreachable` (step 8 names the error).
+- **The `curl` loop moves no panel** (60 short requests in about 5 s; pi-web-ui CPU stays flat).
+  The LOAD FEST table says so.
+- **Grafana 13.2 click path** in `DASHBOARD_HANDOUT.md`: New dashboard → Add → Panel → Configure
+  visualization → Code → Run queries → Time series → Title → unit → Back; Refresh for two
+  queries; Edit visualization in the side bar.
+- **Three memory series for each pod** without `container!=""` (the container, the pod total and
+  the pause container), in `DASHBOARD_HANDOUT.md` and `METRICS.md`.
+
+- **Front-door codes** in `monitoring/README.md`: with the application at 0 replicas Traefik
+  answers `503 no available server`; `404` is a missing route (the basic-auth Secret); `401` is
+  the password.
+- **The captured log** `/tmp/app.log` ends with the old pod's `shutting down…` line; the follow
+  ends by itself.
+- **`echo` after the hidden `read -rsp`**, so the next prompt starts on its own line.
+- **Grafana password:** one command sends it from the Secret to the clipboard of the laptop
+  (`pbcopy`, `clip`, `xclip`); it is never printed.
+- **One form for each step:** Grafana before Prometheus; the Qdrant port-forward with `&` and
+  `head -20`, then `grep '^# TYPE'` for every name with its type; Prometheus on port 9090 in step 7.
+- **Menu names** of the installed versions: Prometheus **Status → Target health**; Grafana
+  **Export → Export as code → Download file**.
+- **LOAD FEST:** the `curl` loop does not move the probe; the real chat is one chat turn.
+
+## What this increment sets in the monitoring files
+
+- **Plain commands instead of helper scripts.** `scripts/install-monitoring.sh`,
+  `scripts/loadgen.sh` and `scripts/set-workbench-credentials.sh` are removed. The runbook now
+  shows every step as a visible command, one per line: `kubectl create secret` for the probe
+  credentials, three `helm install` commands (`helm upgrade` to repeat, recover or change values),
+  a `curl` loop for UI load, and `kubectl create secret ... --dry-run=client -o yaml | kubectl
+  apply -f -` for password rotation.
+- **Image pins are inline** in `monitoring/prometheus-values.yaml`, `blackbox-values.yaml` and
+  `grafana-values.yaml` (same `ghcr.io/oriolrius` mirrors, same tags and digests as before), so a
+  plain `helm install --values` installs exactly the course images. Do not change those lines.
+- **`workbenchProbe.url`** defaults to the placeholder `https://wb.aNNN.dbai24.i40sys.com/`: you
+  replace `aNNN` with your id before installing.
+- **Grafana memory limit 768Mi** (was 384Mi, which was OOMKilled by the full dashboard).
+- **Qdrant metrics:** METRICS.md documents the histogram `rest_responses_duration_seconds`
+  (p95 with `histogram_quantile`) next to the average gauge, and explains that the
+  `rest_responses_*` families exist only after the first counted request and vanish on every
+  Qdrant restart.
+- **Seed position:** `qdrant-load.py --seed` now runs at the end of block A, after the Qdrant
+  annotations (applied with the one-writer upgrade: scale Qdrant to 0, wait, `helm upgrade`) and
+  the Targets check. The LOAD FEST runs only `--queries`.
+- **UI load over HTTPS only**, reusing the `WB_USER`/`WB_PASSWORD` shell variables, so the
+  password never lands in shell history.
+- **Student budget path:** you create the $25 / 80 % ACTUAL Budget in the AWS web console and read
+  your month-to-date cost in Cost Explorer, then with `aws ce get-cost-and-usage`. Evidence is
+  `evidence/s09/04-budget.png`.
+- **Dashboard handout:** five panels with exact queries and units, two "why" questions, the
+  homework node panel and the evidence file names.
+
+## Provided (instructor-owned)
 
 | Path | What |
 |---|---|
-| `charts/ai-workbench/` | the course Helm chart **0.2.1**: pi-web-ui + Qdrant (2Gi local-path PVC), models ConfigMap, optional Ingress + Traefik basic-auth Middleware; `qdrant.podAnnotations` for S10. **Consumed, not authored.** |
-| `scripts/with-release.sh` | runs a command inside a clean worktree at an **exact commit SHA** (`~/releases/workbench/<sha>`); rejects dirty trees; never touches your interactive checkout |
-| `scripts/deploy.sh` | `helm upgrade --install workbench … -f my-values.yaml --atomic --wait` + a release receipt (SHA, chart, values hash, running images, readiness) |
-| `scripts/RELEASE_WORKTREES.md` | how the two helpers fit together |
-| `course-artifacts.yaml` | the tested inputs: UI images `ghcr.io/oriolrius/pi-web-ui:1.0.0` (label course-1.0.0) and `:1.1.0` (label course-1.1.0), Qdrant `ghcr.io/oriolrius/qdrant:v1.15.5`, gateway alias `course-chat` (nan.builders) — digests + evidence |
+| `monitoring/prometheus-values.yaml` | Prometheus (7d, 8Gi PVC, 15s scrape, node-exporter, kube-state-metrics, cAdvisor), the `workbench-probe` job, certificate scrape job and the **`WorkbenchDown`** rule (`probe_success == 0` for 2m, severity `page`; no Alertmanager); inline image pins |
+| `monitoring/blackbox-values.yaml` | module `workbench_authenticated` (HTTPS, verified certificate, basic-auth **file paths** only); inline image pin |
+| `monitoring/grafana-values.yaml` | Grafana, datasource `prometheus-server.monitoring.svc.cluster.local`, 1Gi PVC, ClusterIP only, 768Mi limit; inline image pin |
+| `scripts/qdrant-load.py` + `monitoring/pyproject.toml` + `monitoring/uv.lock` | synthetic `monitoring_demo` workload (`--seed`, `--queries N`, `--cleanup`; no embeddings, no key) |
+| `monitoring/README.md` | the lab runbook, in lab order |
+| `monitoring/METRICS.md`, `DASHBOARD_HANDOUT.md`, `COST.md`, `DNS_TLS.md` | metric handout, dashboard recipes and evidence, cost and Budget, HTTPS diagnostics |
+| `scripts/monitoring-inventory.py` | instructor gate: inline pins match `course-artifacts.yaml`, every rendered image is an approved mirror |
+| `course-artifacts.yaml` | the `monitoring:` section + chart/image records |
 
-Input revisions this increment was qualified with: chart `0.2.0` (v1.0.0; v1.2.0 ships the 0.2.1 fix below); images as in
-`course-artifacts.yaml`; ec2-console **operations** profile (`operations-0.2.0`: t3.large,
-k3s v1.30.5+k3s1, kubectl v1.30.5, Helm v3.15.4); gateway `course-chat`.
+Charts: prometheus-community/prometheus 29.33.0, prometheus-community/prometheus-blackbox-exporter
+11.18.0, grafana-community/grafana 13.2.5; six `ghcr.io/oriolrius` mirrors fixed by tag and
+digest; workbench chart 0.3.0 from S8 (Qdrant v1.15.5).
 
-## What YOU author in S9 (never shipped in a starter)
+## You author in S9 (never shipped)
 
-- `my-values.yaml`: your overrides (image, models provider, `existingKeysSecret`, Qdrant size,
-  ingress host `wb.<PUBLIC_IP>.sslip.io` + basic-auth enable/secret name).
-- `.github/workflows/deploy.yml`: your CD workflow (on `deploy-*` tags → SSH → `scripts/with-release.sh "$RELEASE_SHA" scripts/deploy.sh`).
-- Cluster Secrets `workbench-keys` (your course virtual key) and `workbench-basic-auth`
-  (your htpasswd), and the Actions secrets `VM_HOST` / `VM_SSH_KEY`: **never in Git**.
-- The Terraform SG change that opens port 80, your journal and evidence.
-
-Release discipline: commit workflow/helper changes and the **image-only** change
-(`ui.image` 1.0.0 → 1.1.0) **separately**, so reverting the image never removes your workflow.
-
-## v1.2.0 fix (2026-09-25)
-
-Chart **0.2.1** renders `models.json` in the schema the pinned pi agent (0.85.1) actually reads,
-`providers.course {baseUrl …/v1, api: openai-completions, apiKey: "$COURSE_VIRTUAL_KEY",
-models: [course-chat]}`. It also mounts a writable `emptyDir` as the pi config dir, because pi
-writes `auth.json` and `sessions/`, and it probes `/api/health`. Chart 0.2.0 rendered a
-`{provider, baseUrl, model}` file that pi ignored, so the UI chat could not reply. Upgrading is
-values-compatible: `helm upgrade workbench ./charts/ai-workbench -f my-values.yaml`.
-Chat sessions live in the pod and do not survive a pod restart.
-
-## v1.3.0 (operations-0.3.0)
-
-- **Port 80 is now a Terraform input.** In `infra/terraform.tfvars` set
-  `web_ingress_cidrs = ["0.0.0.0/0"]` (doc-11 Part B), then `terraform apply`: one SG rule added,
-  nothing replaced.
-- **Own-EIP rule.** VMs rebuilt at S8 with `operations-0.3.0` also allow port 80 from the VM's own
-  address (`web_ingress_self = true`), so the S10 probe of `wb.<EIP>.sslip.io` reaches Traefik even
-  when you later restrict `web_ingress_cidrs` to your laptop.
-- **Disk.** The same profile has a 30 GB disk (`root_volume_gb = 30`).
-- **Copy both values into `terraform.tfvars`** so your plan stays zero-change.
+- The Qdrant scrape annotations in **your** `my-values.yaml` (`qdrant.podAnnotations`).
+- Your probe URL in `monitoring/prometheus-values.yaml`.
+- Your dashboard, exported to `monitoring/dashboards/workbench.json`, and the node-saturation panel.
+- Evidence under `evidence/s09/` (exact names in `monitoring/DASHBOARD_HANDOUT.md`) and your journal.
+- Optional: the public-Grafana route values (`monitoring/README.md`, optional extension).

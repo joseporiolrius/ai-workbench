@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""S10 monitoring inventory gate (instructor-side).
+"""S9 monitoring inventory gate (instructor-side).
 
 Reads course-artifacts.yaml (the record of chart versions and image pins) and
 checks that the committed values files carry exactly those pins INLINE: students

@@ -21,8 +21,8 @@ scripts/with-release.sh <full-40-char-sha> <command> [args...]
 Re-running a prior tag reads the **original** chart/values/helpers at that SHA even
 after `main` moved on (both release `HEAD` and input files match the SHA).
 
-## Shared S9/S12 interface
-S9 (chart deploy) and S12 (retrieval release) both drive their release commands
+## Shared S8/S11 interface
+S8 (chart deploy) and S11 (retrieval release) both drive their release commands
 through this helper, so every release is reproducible from its exact SHA.
 
 ## Errors

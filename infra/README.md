@@ -31,17 +31,28 @@ drives the **same** resources. Adopting it is a **zero-change** plan — see
 
 ## Adopt (S6)
 
+Run this on the laptop controller, never on the VM. The S5 deploy key must be in
+the controller inputs first (`console.sh status <id>` → `inputs.deploy_public_key_path`).
+
 ```bash
 cd infra
 cp terraform.tfvars.example terraform.tfvars   # fill from EQUIVALENCE.md
 terraform init -backend-config=path="$HOME/.local/state/ec2-console/dbai/<student_id>/workspace.tfstate"
+terraform validate
 terraform plan -detailed-exitcode              # expect: No changes (exit 0)
 ```
 
-Only after a clean zero-change plan do you own the lifecycle (edit, then
-`apply` / rebuild). `k3s_enabled` is **not** part of this pre-S8 interface.
+Exit 0: adopt at once, before any change, from the ec2-console folder:
+`dbai/console.sh adopt-student-root --environment-id <student_id> --student-root <path>/infra`.
+Exit 1 or 2: repair the error or the copied input first.
 
-## S08 bootstrap replacement
+Stage files by explicit path. `.gitignore` ignores plans named `*.tfplan` or
+`*.plan`, and it does **not** ignore a plan saved as plain `tfplan`.
+
+Only after a clean zero-change plan do you own the lifecycle (edit, then
+`apply` / rebuild). `k3s_enabled` is **not** part of this pre-S7 interface.
+
+## S07 bootstrap replacement
 
 When `k3s_enabled = true`, the root enables `user_data_replace_on_change`.
 Read the native plan before applying: this deliberately replaces the VM while

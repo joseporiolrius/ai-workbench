@@ -1,4 +1,4 @@
-# S10 — Prometheus: chart prometheus-community/prometheus 29.33.0 (the individual
+# S9 — Prometheus: chart prometheus-community/prometheus 29.33.0 (the individual
 # chart, NOT kube-prometheus-stack). Install from the repo root (same arguments with
 # helm upgrade to change or repair it):
 #   helm install prometheus prometheus-community/prometheus --version 29.33.0 --namespace monitoring --values monitoring/prometheus-values.yaml --wait --timeout 5m
@@ -59,7 +59,7 @@ server:
 
 # --- the black-box probe -----------------------------------------------------
 # EDIT THIS: your authenticated HTTPS workbench URL. Replace aNNN with your own
-# assigned id (the host of your S9 Ingress). HTTPS only; it is not a secret.
+# assigned id (the host of your S8 Ingress). HTTPS only; it is not a secret.
 # The probe credentials live ONLY in Secret monitoring/workbench-probe-auth.
 workbenchProbe:
   url: https://wb.aNNN.dbai24.i40sys.com/

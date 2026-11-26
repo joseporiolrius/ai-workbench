@@ -1,6 +1,6 @@
-# S10 monitoring — runbook
+# S9 monitoring — runbook
 
-Three **independent** Helm releases in namespace `monitoring` watch your S9 workbench
+Three **independent** Helm releases in namespace `monitoring` watch your S8 workbench
 (`workbench` namespace: pi-web-ui + Qdrant behind Traefik basic-auth and HTTPS):
 
 | Release | Chart and version | What it does |
@@ -30,7 +30,7 @@ terminal (`&`).
 
 ### 1. Probe credentials (first)
 
-The probe logs in with the **same** user as your S9 ingress. Create the namespace and the probe
+The probe logs in with the **same** user as your S8 ingress. Create the namespace and the probe
 Secret. `read -s` keeps the password off the screen and out of your shell history. The hidden
 input prints no line break, so the plain `echo` after it only starts a new line:
 
@@ -44,7 +44,7 @@ kubectl -n monitoring create secret generic workbench-probe-auth --from-literal=
 
 | Secret | Keys | Read by |
 |---|---|---|
-| `workbench/workbench-basic-auth` (from S9) | `users` (bcrypt htpasswd) | Traefik |
+| `workbench/workbench-basic-auth` (from S8) | `users` (bcrypt htpasswd) | Traefik |
 | `monitoring/workbench-probe-auth` | `username`, `password` | blackbox, mounted read-only at `/etc/blackbox/auth/` |
 
 `monitoring/blackbox-values.yaml` contains **file paths only** (`username_file`/`password_file`),
@@ -57,7 +57,7 @@ reuses them.
 nano monitoring/prometheus-values.yaml      # workbenchProbe.url: your https://wb.aNNN.dbai24.i40sys.com/
 ```
 
-Replace `aNNN` with your own id (the host of your S9 Ingress). It must be `https://`: the probe
+Replace `aNNN` with your own id (the host of your S8 Ingress). It must be `https://`: the probe
 never sends your password over plain HTTP. The URL is not a secret; you may commit this change.
 
 ### 3. Install the three releases
@@ -192,7 +192,7 @@ ssh -i dbai.pem -L 9090:localhost:9090 ubuntu@<IP>
 Browse `http://localhost:9090` → **Status → Target health** (the page that Prometheus 2 called
 "Targets"): the `workbench-probe` job and the Qdrant pod (job `kubernetes-pods`) are **UP**
 (Qdrant appears within about 30 s). On the **Query** page, `probe_success{job="workbench-probe"}`
-is `1`. Take `evidence/s10/01-targets-up.png`.
+is `1`. Take `evidence/s09/01-targets-up.png`.
 
 Symptoms of a broken annotation (the app keeps answering: `/healthz` 200 in both cases):
 
@@ -201,7 +201,7 @@ Symptoms of a broken annotation (the app keeps answering: `/healthz` 200 in both
 | port changed to `6334` (Qdrant's gRPC port) | Qdrant target **DOWN**, `net/http: HTTP/1.x transport connection broken` |
 | annotation removed | Qdrant target **absent**; the dashboard goes flat |
 
-> **Image note.** The course uses Qdrant **v1.15.5**. v1.15.0 (the S4–S8 Compose image) panics
+> **Image note.** The course uses Qdrant **v1.15.5**. v1.15.0 (the S4–S7 Compose image) panics
 > on `GET /metrics` while its store is empty, so the target would show DOWN with `EOF`. Fixed
 > upstream in 1.15.1; same storage format, so the PVC data is kept.
 
@@ -235,7 +235,7 @@ Check every metric name against [METRICS.md](METRICS.md) and your own `/metrics`
 
 Three kinds of traffic reach three different places. One of them moves no panel, and that is an
 answer too. Run them one at a time and label which one
-moved each panel (`evidence/s10/02-dashboard-under-load.png`).
+moved each panel (`evidence/s09/02-dashboard-under-load.png`).
 
 **Synthetic Qdrant** (Qdrant port-forward running):
 
@@ -259,9 +259,9 @@ running pod; a `404` means that the route is gone (step 12).
 |---|---|---|---|
 | `qdrant-load.py --queries 120` | Qdrant REST only (240 calls) | Qdrant requests/min, Qdrant response time, Qdrant CPU | points stored (read-only), pi-web-ui CPU, probe, gateway spend |
 | `curl` loop | Traefik HTTPS + basic-auth → pi-web-ui `GET /` | no panel: 60 short requests end in about 5 s, too light for the 5-minute CPU rate (measured: pi-web-ui stayed at about 0.003 cores) | pi-web-ui CPU, Qdrant panels (0 Qdrant calls), the probe (it times its own request, one every 15 s), gateway spend (0 chat, 0 tokens) |
-| real chat | pi-web-ui → **professor's central gateway** | your key's spend on the gateway (projected by the professor) | Qdrant before S12 (no retrieval yet); nothing in your Prometheus shows tokens |
+| real chat | pi-web-ui → **professor's central gateway** | your key's spend on the gateway (projected by the professor) | Qdrant before S11 (no retrieval yet); nothing in your Prometheus shows tokens |
 
-`qdrant-load.py` snapshots every other collection and alias (e.g. S12's `study_guides`) before
+`qdrant-load.py` snapshots every other collection and alias (e.g. S11's `study_guides`) before
 and after and fails if any changed. Unreachable Qdrant → exit 3 with a port-forward hint; missing
 demo collection → exit 1 (run `--seed`). `--cleanup` deletes only `monitoring_demo`.
 
@@ -289,7 +289,7 @@ What happens (15 s scrape and evaluation):
 - ~15 s: `probe_success` 1 → 0 (Traefik answers `503 no available server`: the route exists, no
   pod is behind it); `up{job="workbench-probe"}` stays 1.
 - next evaluation: `WorkbenchDown` **pending**.
-- 2 minutes later: **firing**. Take `evidence/s10/03-workbench-down-firing.png`.
+- 2 minutes later: **firing**. Take `evidence/s09/03-workbench-down-firing.png`.
 
 Restore:
 
@@ -345,12 +345,12 @@ kubectl -n kube-system logs deploy/traefik --since=5m
 
 Read [COST.md](COST.md): your gateway spend (projected by the professor), a $25 Budget with an
 80 % ACTUAL alert, and your month-to-date AWS cost in Cost Explorer. Take
-`evidence/s10/04-budget.png`. An alert is not a brake: stop the VM when you finish.
+`evidence/s09/04-budget.png`. An alert is not a brake: stop the VM when you finish.
 
 ### 14. Homework
 
 See [DASHBOARD_HANDOUT.md](DASHBOARD_HANDOUT.md): the node saturation panel
-(`evidence/s10/05-node-panel.png`) and the dashboard export `monitoring/dashboards/workbench.json`.
+(`evidence/s09/05-node-panel.png`) and the dashboard export `monitoring/dashboards/workbench.json`.
 
 ---
 
@@ -371,7 +371,7 @@ rm -rf "$auth_dir"
 kubectl -n monitoring create secret generic workbench-probe-auth --from-literal=username="$WB_USER" --from-literal=password="$WB_PASSWORD" --dry-run=client -o yaml | kubectl apply -f -
 ```
 
-This is the S9 htpasswd procedure (`-B` = bcrypt; `-i` reads the password from standard input
+This is the S8 htpasswd procedure (`-B` = bcrypt; `-i` reads the password from standard input
 instead of prompting). Traefik switches immediately. The probe follows when the kubelet refreshes
 the mounted Secret (about 60 s, during which `probe_success` is 0: the probe still sends the old
 password and gets a 401). Then the old password returns 401 and the new one 200.

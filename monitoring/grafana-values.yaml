@@ -1,4 +1,4 @@
-# S10 — Grafana: chart grafana-community/grafana 13.2.5 (the grafana/helm-charts copy
+# S9 — Grafana: chart grafana-community/grafana 13.2.5 (the grafana/helm-charts copy
 # is deprecated). Install from the repo root (same arguments with helm upgrade to
 # change or repair it):
 #   helm install grafana grafana-community/grafana --version 13.2.5 --namespace monitoring --values monitoring/grafana-values.yaml --wait --timeout 5m

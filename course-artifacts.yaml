@@ -1,12 +1,12 @@
-# ai-workbench course artifact manifest — S9 increment (STARTER-11).
+# ai-workbench course artifact manifest — S8 increment (STARTER-11).
 # Schema: dbai/course-artifacts/v1 (esade-devops contracts/course-artifacts.schema.md).
-# The images and gateway alias the S9 chart (charts/ai-workbench, in this tree) is
-# qualified with. Later increments (S10 monitoring, S12 retrieval) ADD records here.
+# The images and gateway alias the S8 chart (charts/ai-workbench, in this tree) is
+# qualified with. Later increments (S9 monitoring, S11 retrieval) ADD records here.
 schema: dbai/course-artifacts/v1
 baseline_version: "1.0.0"
 
-# --- S10 (STARTER-12): monitoring releases -> pinned charts + image pins
-# Since starter-s10-v1.5.0 every image pin below is written INLINE in the
+# --- S9 (STARTER-12): monitoring releases -> pinned charts + image pins
+# Every image pin below is written INLINE in the
 # committed monitoring/*-values.yaml (students run plain `helm install ...
 # --values`). `image_overrides` records the value key path of each pin;
 # `python3 scripts/monitoring-inventory.py check` verifies that each values file
@@ -57,7 +57,7 @@ monitoring:
 
 artifacts:
   # Two visibly distinct course UI builds from the same pinned fork revision (WB-01/02):
-  # 1.0.0 shows build label course-1.0.0, 1.1.0 shows course-1.1.0. S9 upgrades 1.0.0 ->
+  # 1.0.0 shows build label course-1.0.0, 1.1.0 shows course-1.1.0. S8 upgrades 1.0.0 ->
   # 1.1.0 with an image-only commit and reverts it; both tags are immutable.
   - id: image-pi-web-ui-1.0.0
     kind: image
@@ -71,7 +71,7 @@ artifacts:
     evidence:
       - source_revision: oriolrius/pi-web-ui@3591e494639661dd6cff565e4e199243183c0fe0 (tag course-v0.94.1)
         artifact_revision: "sha256:705d739a93f9494dcfca715bada746e47a617224706870c8552348b6d01cf7d3"
-        scenario: "published, anonymous pull on amd64, /health 200, OCI label org.opencontainers.image.version=course-1.0.0 (WB-02); deployed by the S9 chart (WB-06/WB-11)"
+        scenario: "published, anonymous pull on amd64, /health 200, OCI label org.opencontainers.image.version=course-1.0.0 (WB-02); deployed by the S8 chart (WB-06/WB-11)"
         command_or_interaction: docker buildx imagetools inspect ghcr.io/oriolrius/pi-web-ui:1.0.0
         observed_result: "digest sha256:705d739a…; labels course.build=1, version course-1.0.0"
         time_utc: "2026-09-24T15:00:00Z"
@@ -124,7 +124,7 @@ artifacts:
         time_utc: "2026-09-24T13:54:17Z"
         limitation: gateway-level
 
-  # ================================================================ S10 monitoring (STARTER-12)
+  # ================================================================ S9 monitoring (STARTER-12)
   # Evidence below is historical: it was recorded at be0cc65, when the pins were
   # injected by the since-removed installer script. The same pins are now inline
   # in monitoring/*-values.yaml and re-verified by the inventory check.

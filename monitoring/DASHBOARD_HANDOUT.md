@@ -1,4 +1,4 @@
-# S10 dashboard handout — you build it
+# S9 dashboard handout — you build it
 
 You build the **Workbench** dashboard yourself in Grafana. This handout gives the recipes and the
 checks, not a finished dashboard. Confirm every metric name in [METRICS.md](./METRICS.md)
@@ -76,13 +76,13 @@ certificate chain and basic-auth; `up` alone is only exporter availability.
 
 | File | Shows |
 |---|---|
-| `evidence/s10/01-targets-up.png` | Prometheus **Status → Target health**: the Qdrant pod and `workbench-probe` UP |
-| `evidence/s10/02-dashboard-under-load.png` | your dashboard during the LOAD FEST, each panel labeled with the workload that moved it |
-| `evidence/s10/03-workbench-down-firing.png` | `WorkbenchDown` firing on the Alerts page |
-| `evidence/s10/04-budget.png` | your $25 monthly Budget with the 80 % ACTUAL alert (see [COST.md](./COST.md)) |
-| `evidence/s10/05-node-panel.png` | homework: the node saturation panel |
+| `evidence/s09/01-targets-up.png` | Prometheus **Status → Target health**: the Qdrant pod and `workbench-probe` UP |
+| `evidence/s09/02-dashboard-under-load.png` | your dashboard during the LOAD FEST, each panel labeled with the workload that moved it |
+| `evidence/s09/03-workbench-down-firing.png` | `WorkbenchDown` firing on the Alerts page |
+| `evidence/s09/04-budget.png` | your $25 monthly Budget with the 80 % ACTUAL alert (see [COST.md](./COST.md)) |
+| `evidence/s09/05-node-panel.png` | homework: the node saturation panel |
 | `monitoring/dashboards/workbench.json` | homework: your exported dashboard |
-| `JOURNAL.md` | S10 entry: the two "why" answers, AI mistakes caught and how you verified, your gateway spend + timestamp, your month-to-date AWS cost |
+| `JOURNAL.md` | S9 entry: the two "why" answers, AI mistakes caught and how you verified, your gateway spend + timestamp, your month-to-date AWS cost |
 
 No passwords, tokens or keys in any screenshot or file.
 
@@ -95,7 +95,7 @@ No passwords, tokens or keys in any screenshot or file.
 
    The CPU metric is a counter: it needs `rate()`. The two memory metrics are gauges: no `rate()`.
 
-   Compare node headroom with the pods' usage. Screenshot: `evidence/s10/05-node-panel.png`.
+   Compare node headroom with the pods' usage. Screenshot: `evidence/s09/05-node-panel.png`.
 2. **Export** the dashboard (the **Export** menu at the top of the dashboard → **Export as code**
    → **Download file**; older Grafana versions: Share → Export → Save to file) and commit it as
    `monitoring/dashboards/workbench.json`. Check it contains no credentials.

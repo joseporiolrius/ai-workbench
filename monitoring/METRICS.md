@@ -1,4 +1,4 @@
-# S10 metric handout — what you can graph, and where it comes from
+# S9 metric handout — what you can graph, and where it comes from
 
 Your Prometheus can only graph what it **scrapes**. Every series below was checked against the
 exact image versions this course installs. **Check the names against your own `/metrics`** before a

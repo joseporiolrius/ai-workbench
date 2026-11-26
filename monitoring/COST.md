@@ -1,4 +1,4 @@
-# S10 cost — what your stack costs, and where to read it
+# S9 cost — what your stack costs, and where to read it
 
 Two separate numbers, from two separate places. Never add them together without saying so.
 
@@ -35,7 +35,7 @@ AWS sends a **verification link** to that address. Until you open it **while sig
 same AWS account**, the recipient shows **Pending** and no alert email is delivered. The link is
 valid for 12 hours.
 
-Screenshot the budget with its alert: `evidence/s10/04-budget.png`.
+Screenshot the budget with its alert: `evidence/s09/04-budget.png`.
 
 ## 3. Your month-to-date AWS cost
 
@@ -56,7 +56,7 @@ and the time you read it in `JOURNAL.md`.
 
 - A Budget alert **only sends an email**. It never stops, caps or deletes anything. Stopping
   spend is **your** action.
-- From S8 on, **stop the VM whenever you are not working**. On your **laptop**:
+- From S7 on, **stop the VM whenever you are not working**. On your **laptop**:
 
 ```bash
 aws ec2 stop-instances --instance-ids <your-instance-id>

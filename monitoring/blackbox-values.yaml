@@ -1,4 +1,4 @@
-# S10 — blackbox exporter: chart prometheus-community/prometheus-blackbox-exporter 11.18.0.
+# S9 — blackbox exporter: chart prometheus-community/prometheus-blackbox-exporter 11.18.0.
 # Install from the repo root (same arguments with helm upgrade to change or repair it):
 #   helm install blackbox prometheus-community/prometheus-blackbox-exporter --version 11.18.0 --namespace monitoring --values monitoring/blackbox-values.yaml --wait --timeout 5m
 # This file holds only PATHS to credentials, never a username or password.
@@ -12,7 +12,7 @@ image:
 
 config:
   modules:
-    # Probe the workbench the way a user does: through Traefik, WITH the S9
+    # Probe the workbench the way a user does: through Traefik, WITH the S8
     # basic-auth credentials. 2xx from the backend = up. A 401 (wrong/rotated
     # credentials) or a 5xx/404 (backend gone) = probe_success 0.
     workbench_authenticated:
