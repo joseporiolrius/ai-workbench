@@ -1,6 +1,6 @@
-# Ingestion dependency image (S12)
+# Ingestion dependency image (S11)
 
-`ghcr.io/oriolrius/workbench-ingestion` is the image the S12 candidate Job runs. The pinned digest
+`ghcr.io/oriolrius/workbench-ingestion` is the image the S11 candidate Job runs. The pinned digest
 is recorded in [`course-artifacts.yaml`](../course-artifacts.yaml) (`id: image-workbench-ingestion`).
 
 ## What is inside, and what is not

@@ -1,13 +1,13 @@
 # ai-workbench Helm chart (WB-06)
 
-The S9 course chart for the persistent workbench. Students author **only**
+The S8 course chart for the persistent workbench. Students author **only**
 `my-values.yaml` — never chart templates.
 
 ## Canonical names (release `workbench`, namespace `workbench`)
 
 - Deployments/Services: `workbench-pi-web-ui`, `workbench-qdrant`
 - ConfigMap `workbench-models-json` (mounted at `ui.configPath`)
-- Qdrant PVC `workbench-qdrant` (local-path, `qdrant.persistence.size`, S9 baseline 2Gi)
+- Qdrant PVC `workbench-qdrant` (local-path, `qdrant.persistence.size`, S8 baseline 2Gi)
 
 ## Configurable values (no template edits)
 

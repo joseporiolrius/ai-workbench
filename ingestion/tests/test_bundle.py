@@ -107,8 +107,8 @@ def test_credentials_are_never_bundled(repo, secret):
 def test_new_faq_revision_changes_content_identity_not_image(repo):
     assert run(repo).returncode == 0
     first = identity(repo)
-    (repo / "docs/study-guides/session-13-defense-faq.md").write_text(
-        "# Session 13 — Defense FAQ\n\nEvery student submits a 4-minute recorded demo.\n")
+    (repo / "docs/study-guides/session-12-defense-faq.md").write_text(
+        "# Session 12 — Defense FAQ\n\nEvery student submits a 4-minute recorded demo.\n")
     git(repo, "add", "-A")
     git(repo, "commit", "-qm", "faq")
     assert run(repo).returncode == 0

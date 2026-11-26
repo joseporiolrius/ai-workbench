@@ -2,7 +2,7 @@
 title: "Session 03 — Version Control at Team Scale + Continuous Integration"
 session: 03
 source: "oriolrius/esade-devops:backlog/docs/doc-5 - Session-03-Git-CI.md"
-source_revision: 4a391ec3847b48d414a2ff3b35a9092eb319984d
+source_revision: e8b6c344f1faa71c136b4f6e098535f8cec82d5c
 ---
 
 # Session 03 — Version Control at Team Scale + Continuous Integration
@@ -19,7 +19,7 @@ A branch isolates work; a pull request (PR) is the request to merge that branch 
 
 ## Branch protection and the peer-reviewed PR
 
-After importing the `starter-s03-v1.0.0` increment (locked dev dependencies, hooks, `scripts/check-commits.sh`, but not the workflow itself), each student adds their partner as a collaborator and enables branch protection on `main`: require a pull request before merging, require one approval, and — critically — enable "Include administrators" ("Do not allow bypassing the above settings" in current GitHub UI), since without it GitHub waves repo admins through and the rejection drill would silently succeed. Students create a feature branch (`feat/greeting-name`), add a `greet(name)` function and test, verify locally with `uv run pytest`, push, and open a PR against their own `main` (template-instantiated, not a fork, so GitHub offers no course-template base). Each partner reviews the other's PR with a minimum bar of one genuine question and one concrete change request, submitting "Request changes," then approving after a fix commit and merging. The direct-push rejection drill proves the guardrail: a push straight to `main` is rejected with GH006/GH013 even though the student is the repo's own admin — screenshotted as evidence.
+After importing the `starter-s03-v1.0.2` increment (locked dev dependencies, hooks, `scripts/check-commits.sh`, but not the workflow itself), each student adds their partner as a collaborator and enables branch protection on `main`: require a pull request before merging, require one approval, and — critically — enable "Include administrators" ("Do not allow bypassing the above settings" in current GitHub UI), since without it GitHub waves repo admins through and the rejection drill would silently succeed. Students create a feature branch (`feat/greeting-name`), add a `greet(name)` function and test, verify locally with `uv run pytest`, push, and open a PR against their own `main` (template-instantiated, not a fork, so GitHub offers no course-template base). Each partner reviews the other's PR with a minimum bar of one genuine question and one concrete change request, submitting "Request changes," then approving after a fix commit and merging. The direct-push rejection drill proves the guardrail: a push straight to `main` is rejected with GH006/GH013 even though the student is the repo's own admin — screenshotted as evidence.
 
 ## Commitizen and the CI workflow
 

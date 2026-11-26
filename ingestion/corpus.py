@@ -29,7 +29,7 @@ from pathlib import Path
 
 import yaml
 
-RESERVED_FAQ = "session-13-defense-faq.md"
+RESERVED_FAQ = "session-12-defense-faq.md"
 GOLDEN_KEYS = {"id", "question", "expected_source"}
 TOP_LEVEL_KEYS = {"version", "threshold", "k", "questions"}
 MIN_QUESTIONS = 10

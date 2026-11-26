@@ -1,4 +1,4 @@
-"""S12 retrieval gate: the expected study guide must be in the top k for at least
+"""S11 retrieval gate: the expected study guide must be in the top k for at least
 `threshold` of the golden questions (default hit@3 >= 0.8). See evals/conftest.py."""
 
 import pytest

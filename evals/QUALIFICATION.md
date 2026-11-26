@@ -1,6 +1,6 @@
-# Retrieval fixture qualification (instructor, before teaching S12)
+# Retrieval fixture qualification (instructor, before teaching S11)
 
-The S12 gate and the decoy drill only teach something if the **frozen fixture** behaves as
+The S11 gate and the decoy drill only teach something if the **frozen fixture** behaves as
 intended on the real stack. The frozen fixture is `docs/study-guides/` (corpus hash) plus
 `evals/golden_set.yaml`. There are two requirements:
 
@@ -29,7 +29,19 @@ Also check the extension in the browser UI, through Traefik and with `search_doc
 (`docs/SEARCH_DOCS.md`). A course question must produce a `search_docs` card and a cited
 answer. A general question must be answered with no tool card.
 
-## Last qualification (2026-09-24)
+## Last qualification (2026-11-26, DBAI 26/27 numbering)
+
+| | ingestion alias | query alias | dim | hit@3 | gate |
+|---|---|---|---|---|---|
+| good | course-embed | course-embed | 4096 | 10/10 | PASS |
+| decoy | course-embed-decoy | course-embed | 4096 | 2/10 | FAIL (as intended) |
+
+The corpus is the renumbered one of `starter-s11-v2.0.0`: corpus `f147e899…`, 12 guides, 162 chunks.
+The procedure above ran from a workstation against `ghcr.io/oriolrius/qdrant:v1.15.5` in Docker,
+with the course gateway and a temporary key. The in-cluster ingestion image run and the browser
+`search_docs` check were not repeated; repeat them on a course VM before teaching Session 11.
+
+## Earlier qualification (2026-09-24, old numbering)
 
 | | ingestion alias | query alias | dim | hit@3 | gate |
 |---|---|---|---|---|---|

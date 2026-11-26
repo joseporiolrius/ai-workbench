@@ -2,7 +2,7 @@
 title: "Session 06 — Terraform IaC"
 session: 06
 source: "oriolrius/esade-devops:backlog/docs/doc-8 - Session-06-Terraform-IaC.md"
-source_revision: 4a391ec3847b48d414a2ff3b35a9092eb319984d
+source_revision: e8b6c344f1faa71c136b4f6e098535f8cec82d5c
 ---
 
 # Session 06 — Terraform IaC
@@ -75,7 +75,7 @@ change one cost tag, save a plan file (`terraform plan -out=tfplan`), explain th
 partner, and `terraform apply tfplan` — followed by a second plan confirming "no changes" again.
 Students also preview (but do not apply) an `instance_type = "t3.large"` change, distinguishing
 an in-place update from a destroy-and-recreate replacement — this upsize becomes real in
-Session 8.
+Session 7.
 
 ## Lab Block B: destroy and rebuild under a recovery timer
 
@@ -93,12 +93,12 @@ chat round-trip. The timer stops only when both hello-world and the workbench an
 
 ## Cost tagging, sizing, and the destroy-after-class policy
 
-`t3.medium` (2 vCPU/4 GB) is sufficient for the Compose-only stack through Session 7; Session 8
+`t3.medium` (2 vCPU/4 GB) is sufficient for the Compose-only stack through the midterm; Session 7
 moves to `t3.large` because k3s plus Prometheus/Grafana need more headroom, delivered as a
 one-line tfvars change — the point of IaC. Cost tags (e.g. `Owner`, `Course`,
 `ManagedBy=terraform`) make spend attributable and orphaned resources findable.
-Destroy-after-class applies through Sessions 6–7 practice; practical exams retain stopped state
-until grading permits cleanup; from Session 8 the policy flips to stop-not-destroy because
+Destroy-after-class applies to the Session 6 practice; practical exams retain stopped state
+until grading permits cleanup; from Session 7 the policy flips to stop-not-destroy because
 cluster/PVC state lives on the node's disk, not in Terraform state.
 
 ## Common failure modes and diagnosis

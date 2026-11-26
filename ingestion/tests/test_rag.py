@@ -241,7 +241,7 @@ def test_changed_settings_under_the_same_release_identity_are_rejected(offline, 
     assert "DIFFERENT inputs" in capsys.readouterr().err
 
 
-# ---------------------------------------------------------------- gateway batching bug (found in the S12 CD run)
+# ---------------------------------------------------------------- gateway batching bug (found in the S11 CD run)
 
 def test_embed_sends_one_text_per_request_and_keeps_order(monkeypatch):
     """Batched requests came back misordered on the course gateway when some inputs were cached."""

@@ -1,17 +1,17 @@
 ---
-title: "Session 09 — Kubernetes II: Operating the Workbench"
-session: 09
-source: "oriolrius/esade-devops:backlog/docs/doc-11 - Session-09-Kubernetes-II.md"
-source_revision: 4a391ec3847b48d414a2ff3b35a9092eb319984d
+title: "Session 08 — Kubernetes II: Operating the Workbench"
+session: 08
+source: "oriolrius/esade-devops:backlog/docs/doc-11 - Session-08-Kubernetes-II.md"
+source_revision: e8b6c344f1faa71c136b4f6e098535f8cec82d5c
 ---
 
-# Session 09 — Kubernetes II: Operating the Workbench
+# Session 08 — Kubernetes II: Operating the Workbench
 
-Session 09 moves the ai-workbench stack (pi-web-ui + Qdrant) off manual `docker compose pull && docker compose up -d` over SSH and onto a Helm release on the student's own k3s cluster, exposed through a Traefik ingress that is deliberately opened and then locked down with basic-auth. The end state is a workbench reachable at a public URL, private by design, redeployed and rolled back through a tag-triggered CD pipeline instead of SSH-and-pray.
+Session 08 moves the ai-workbench stack (pi-web-ui + Qdrant) off manual `docker compose pull && docker compose up -d` over SSH and onto a Helm release on the student's own k3s cluster, exposed through a Traefik ingress that is deliberately opened and then locked down with basic-auth. The end state is a workbench reachable at a public URL, private by design, redeployed and rolled back through a tag-triggered CD pipeline instead of SSH-and-pray.
 
 ## Helm: chart, release, values
 
-A chart is a versioned package of Kubernetes templates plus defaults; a release is one installed instance of a chart in a cluster with a numbered revision history; a values file is the student's own configuration layered on top of the chart defaults. The one command to know cold is `helm upgrade --install <release> <chart> -f values.yaml` — it both installs and updates, and it is safe to re-run: running it twice with no changes creates a new revision but no pod restarts, because the rendered manifests are identical. The course chart lives at `charts/ai-workbench` in the `ai-workbench` repo, pulled from the `upstream` remote (`starter-s09-v1.0.0`). Never install a chart blind — `helm show values ./charts/ai-workbench` shows the configurable surface before touching `my-values.yaml`. Helm authoring/templating is explicitly out of scope this session; students consume charts, they do not write `{{ .Values }}` templates.
+A chart is a versioned package of Kubernetes templates plus defaults; a release is one installed instance of a chart in a cluster with a numbered revision history; a values file is the student's own configuration layered on top of the chart defaults. The one command to know cold is `helm upgrade --install <release> <chart> -f values.yaml` — it both installs and updates, and it is safe to re-run: running it twice with no changes creates a new revision but no pod restarts, because the rendered manifests are identical. The course chart lives at `charts/ai-workbench` in the `ai-workbench` repo, pulled from the `upstream` remote (`starter-s08-v2.0.0`). Never install a chart blind — `helm show values ./charts/ai-workbench` shows the configurable surface before touching `my-values.yaml`. Helm authoring/templating is explicitly out of scope this session; students consume charts, they do not write `{{ .Values }}` templates.
 
 ## ConfigMap, Secret, and PersistentVolumeClaim
 

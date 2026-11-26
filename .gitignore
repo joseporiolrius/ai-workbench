@@ -40,7 +40,7 @@ credentials
 pi-config/*
 !pi-config/models.json
 
-# S12: uv virtual environments and Python caches (ingestion/, evals/)
+# S11: uv virtual environments and Python caches (ingestion/, evals/)
 .venv/
 __pycache__/
 *.pyc

@@ -1,4 +1,4 @@
-# `ingestion/` — readable study-guide ingestion and search (S12)
+# `ingestion/` — readable study-guide ingestion and search (S11)
 
 ```text
 docs/study-guides/*.md ──chunk──► course gateway /embeddings ──► Qdrant candidate collection
@@ -76,7 +76,7 @@ exit code, and the summary prints `hit@3 = hits/total = score (threshold 0.8: ne
 
 | Key | Meaning |
 |---|---|
-| `embedding_model` | Gateway alias used to embed **the documents** (default `course-embed`). The S12 decoy drill sets it to `course-embed-decoy`, and ingestion honours it. |
+| `embedding_model` | Gateway alias used to embed **the documents** (default `course-embed`). The S11 decoy drill sets it to `course-embed-decoy`, and ingestion honours it. |
 | `collection_prefix` | `study_guides`: the live **alias** name. Candidates are named `study_guides_<suffix>`. |
 | `chunk_size`, `chunk_overlap` | Characters per chunk (200–4000, heading prefix included) and characters repeated between consecutive chunks of one section (0 to half of `chunk_size`). |
 | `top_k` | Results per query: 3. |
@@ -100,7 +100,7 @@ failed evaluation instead of hiding itself.
   `scripts/promote-corpus.sh`.
 - **It never rewrites the collection the alias currently points to.** A live candidate is
   immutable.
-- **It never writes `monitoring_demo`**, the S10 monitoring fixture, or anything not named
+- **It never writes `monitoring_demo`**, the S9 monitoring fixture, or anything not named
   `study_guides_<suffix>`.
 
 ## Embedding requests

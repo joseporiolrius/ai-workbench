@@ -1,4 +1,4 @@
-"""Evaluation receipts: the only evidence that lets a candidate be promoted (S12, RAG-05).
+"""Evaluation receipts: the only evidence that lets a candidate be promoted (S11, RAG-05).
 
     receipt.py make   --state DIR (--sha SHA | --manual CANDIDATE)          # run-eval.sh calls this
     receipt.py verify --state DIR (--sha SHA | --manual CANDIDATE) [--qdrant-url URL]

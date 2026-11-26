@@ -1,4 +1,4 @@
-# S12 candidate ingestion Job — SOURCE TEMPLATE. Do not kubectl-apply this file directly:
+# S11 candidate ingestion Job — SOURCE TEMPLATE. Do not kubectl-apply this file directly:
 # scripts/run-ingestion.sh <SHA> renders it (scripts/ingest_bundle.py fills every placeholder value
 # and mounts the revision bundle items) and creates/recreates it.
 #

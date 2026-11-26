@@ -1,7 +1,7 @@
 [project]
 name = "workbench-ingestion"
 version = "0.1.0"
-description = "ai-workbench study-guide ingestion, search and retrieval evaluation (S12)"
+description = "ai-workbench study-guide ingestion, search and retrieval evaluation (S11)"
 requires-python = ">=3.12"
 dependencies = [
     "httpx==0.28.1",

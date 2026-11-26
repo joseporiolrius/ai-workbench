@@ -1,4 +1,4 @@
-# S12 ingestion DEPENDENCY image (GATEWAY-09). It contains only the locked Python runtime
+# S11 ingestion DEPENDENCY image (GATEWAY-09). It contains only the locked Python runtime
 # dependencies of ingestion/. The course source, rag-settings.yaml and the study guides are
 # NOT in the image: the candidate Job mounts the exact release checkout at /workspace from a
 # revision-named ConfigMap, so a new study guide never needs a rebuild. Build from the repo root:
@@ -23,4 +23,4 @@ ENTRYPOINT ["/usr/local/bin/ingest-entrypoint"]
 LABEL org.opencontainers.image.source="https://github.com/oriolrius/ai-workbench" \
       org.opencontainers.image.revision="${SOURCE_REVISION}" \
       org.opencontainers.image.title="workbench-ingestion" \
-      org.opencontainers.image.description="Dependency-only runtime for S12 ingestion: executes the mounted /workspace bundle (ingestion/*.py, rag-settings.yaml, docs). Rebuild and re-pin only when ingestion/pyproject.toml or uv.lock change."
+      org.opencontainers.image.description="Dependency-only runtime for S11 ingestion: executes the mounted /workspace bundle (ingestion/*.py, rag-settings.yaml, docs). Rebuild and re-pin only when ingestion/pyproject.toml or uv.lock change."

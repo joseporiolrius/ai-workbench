@@ -1,4 +1,4 @@
-"""Unit tests for the release smoke's judgement and gateway rate-limit handling (S12, starter v1.0.1)."""
+"""Unit tests for the release smoke's judgement and gateway rate-limit handling (S11, starter v1.0.1)."""
 
 import importlib.util
 from datetime import datetime, timezone

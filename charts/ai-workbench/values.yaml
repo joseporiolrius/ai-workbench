@@ -7,15 +7,15 @@ ui:
   buildLabel: s9-deploy-1         # where the UI mounts models.json
 qdrant:
   # v1.15.5: v1.15.0 (WB-03) panics on GET /metrics with an empty store (fixed in
-  # 1.15.1) and S10 scrapes it, so S9+ pins the latest 1.15 patch (same storage format).
+  # 1.15.1) and S9 scrapes it, so S8+ pins the latest 1.15 patch (same storage format).
   image: ghcr.io/oriolrius/qdrant:v1.15.5@sha256:0fb8897412abc81d1c0430a899b9a81eb8328aa634e7242d1bc804c1fe8fe863
-  # S10: set the prometheus.io/{scrape,port,path} annotations here in my-values.yaml
+  # S9: set the prometheus.io/{scrape,port,path} annotations here in my-values.yaml
   # so Prometheus discovers Qdrant's native /metrics (port 6333). Empty = not scraped.
   podAnnotations: {}
   persistence:
     enabled: true
     storageClass: local-path
-    size: 2Gi                                    # S9 baseline PVC
+    size: 2Gi                                    # S8 baseline PVC
 # The UI reads COURSE_VIRTUAL_KEY from an EXISTING secret (never in values/Git).
 existingKeysSecret: workbench-keys
 # models.json rendered into the <release>-models-json ConfigMap in pi's schema
@@ -37,10 +37,10 @@ ingress:
     enabled: false
     secretName: workbench-basic-auth             # imperatively created (bcrypt htpasswd)
 # pi agent extensions shipped with the chart (source: charts/ai-workbench/extensions/).
-# S12 enables search_docs in my-values.yaml — values only, no template edits.
+# S11 enables search_docs in my-values.yaml — values only, no template edits.
 extensions:
   search_docs:
     enabled: false
     collection: study_guides        # the LIVE Qdrant alias; never a candidate collection
-    topK: 3                         # S12 homework: set 1, ask three golden questions, restore 3
+    topK: 3                         # S11 homework: set 1, ask three golden questions, restore 3
     # The query embedding alias is fixed to course-embed inside the extension (course contract).

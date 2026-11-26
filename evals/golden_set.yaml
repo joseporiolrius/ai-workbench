@@ -24,16 +24,16 @@ questions:
     expected_source: docs/study-guides/session-06-terraform-iac.md
   - id: q06
     question: "What is the difference between a liveness probe and a readiness probe?"
-    expected_source: docs/study-guides/session-08-kubernetes-i.md
+    expected_source: docs/study-guides/session-07-kubernetes-i.md
   - id: q07
     question: "How does Traefik basic authentication protect the workbench ingress?"
-    expected_source: docs/study-guides/session-09-kubernetes-ii.md
+    expected_source: docs/study-guides/session-08-kubernetes-ii.md
   - id: q08
     question: "Why does the course install individual monitoring Helm charts instead of kube-prometheus-stack?"
-    expected_source: docs/study-guides/session-10-observability.md
+    expected_source: docs/study-guides/session-09-observability.md
   - id: q09
     question: "Why do training runs land in a local mlruns folder instead of the MLflow tracking server?"
-    expected_source: docs/study-guides/session-11-mlops-mlflow.md
+    expected_source: docs/study-guides/session-10-mlops-mlflow.md
   - id: q10
     question: "What happens to the retrieval gate when ingestion uses a decoy embedding model with the same vector dimension?"
-    expected_source: docs/study-guides/session-12-llmops-rag.md
+    expected_source: docs/study-guides/session-11-llmops-rag.md

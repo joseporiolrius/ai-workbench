@@ -1,13 +1,13 @@
 ---
-title: "Session 10 — Observability & Cost: Running It Like You Mean It"
-session: 10
-source: "oriolrius/esade-devops:backlog/docs/doc-12 - Session-10-Observability.md"
-source_revision: 4a391ec3847b48d414a2ff3b35a9092eb319984d
+title: "Session 9 — Observability & Cost: Running It Like You Mean It"
+session: 09
+source: "oriolrius/esade-devops:backlog/docs/doc-12 - Session-09-Observability.md"
+source_revision: e8b6c344f1faa71c136b4f6e098535f8cec82d5c
 ---
 
-# Session 10 — Observability & Cost: Running It Like You Mean It
+# Session 9 — Observability & Cost: Running It Like You Mean It
 
-Session 10 instruments the workbench that Session 09 exposed behind Traefik basic-auth: Prometheus and Grafana are installed on the student's k3s cluster via individual Helm charts, Qdrant's native `/metrics` endpoint is scraped through pod annotations, a blackbox HTTP probe watches the ingress from outside, and one alert rule plus an AWS Budget alert turn "the app feels slow" into an evidenced, gated operational fact. The end state is a student-built Grafana dashboard, a `WorkbenchDown` alert seen going `inactive → pending → firing` under an injected outage, and the student's own month-to-date AWS spend read from the CLI.
+Session 9 instruments the workbench that Session 08 exposed behind Traefik basic-auth: Prometheus and Grafana are installed on the student's k3s cluster via individual Helm charts, Qdrant's native `/metrics` endpoint is scraped through pod annotations, a blackbox HTTP probe watches the ingress from outside, and one alert rule plus an AWS Budget alert turn "the app feels slow" into an evidenced, gated operational fact. The end state is a student-built Grafana dashboard, a `WorkbenchDown` alert seen going `inactive → pending → firing` under an injected outage, and the student's own month-to-date AWS spend read from the CLI.
 
 ## The three pillars and the pull model
 
@@ -19,11 +19,11 @@ The four golden signals from Google SRE are latency, traffic, errors, and satura
 
 ## Why individual Helm charts, not kube-prometheus-stack
 
-The popular umbrella chart bundles the Prometheus Operator, CRDs, Alertmanager, and a fleet of exporters sized for multi-node production clusters — on one `t3.large` node it is memory-heavy and hides the exact mechanism the session teaches (how a scrape target is found). The lab installs Prometheus, Grafana, and the blackbox exporter as three separate Helm charts via `scripts/install-monitoring.sh` (from `starter-s10-v1.0.0`), with no Prometheus Operator and no CRDs. The classic AI-generated mistake is suggesting `kube-prometheus-stack` and a `ServiceMonitor` resource — on this cluster `ServiceMonitor` CRDs simply do not exist, so `kubectl apply` fails, or worse, students accidentally install the whole operator stack and OOM the node.
+The popular umbrella chart bundles the Prometheus Operator, CRDs, Alertmanager, and a fleet of exporters sized for multi-node production clusters — on one `t3.large` node it is memory-heavy and hides the exact mechanism the session teaches (how a scrape target is found). The lab installs Prometheus, Grafana, and the blackbox exporter as three separate Helm charts via `scripts/install-monitoring.sh` (from `starter-s09-v2.0.0`), with no Prometheus Operator and no CRDs. The classic AI-generated mistake is suggesting `kube-prometheus-stack` and a `ServiceMonitor` resource — on this cluster `ServiceMonitor` CRDs simply do not exist, so `kubectl apply` fails, or worse, students accidentally install the whole operator stack and OOM the node.
 
 ## Wiring Qdrant and the blackbox probe
 
-Confirm the endpoint before configuring anything: Qdrant exposes native Prometheus metrics on port `6333` at `/metrics`, showing families like `collections_total`, `collections_vector_total`, `rest_responses_total`, and `rest_responses_avg_duration_seconds` — exact names must be read from the live `curl`, not assumed from a tutorial, because they shift across Qdrant versions. Scrape annotations go into the student's own `my-values.yaml` under `qdrant.podAnnotations`, then `helm upgrade workbench ./charts/ai-workbench -n workbench -f my-values.yaml`. Prometheus's Status → Targets page must show the Qdrant pod UP and the `workbench-probe` job UP. The blackbox probe authenticates with the same basic-auth credentials as the Session 09 ingress (Secret `workbench-probe-auth`, mounted read-only), using an `http` prober module with `basic_auth` username/password files; a 401 must fail the probe, and `probe_success` is 1 only when the application actually responds — `up` merely proves Prometheus reached the exporter.
+Confirm the endpoint before configuring anything: Qdrant exposes native Prometheus metrics on port `6333` at `/metrics`, showing families like `collections_total`, `collections_vector_total`, `rest_responses_total`, and `rest_responses_avg_duration_seconds` — exact names must be read from the live `curl`, not assumed from a tutorial, because they shift across Qdrant versions. Scrape annotations go into the student's own `my-values.yaml` under `qdrant.podAnnotations`, then `helm upgrade workbench ./charts/ai-workbench -n workbench -f my-values.yaml`. Prometheus's Status → Targets page must show the Qdrant pod UP and the `workbench-probe` job UP. The blackbox probe authenticates with the same basic-auth credentials as the Session 08 ingress (Secret `workbench-probe-auth`, mounted read-only), using an `http` prober module with `basic_auth` username/password files; a 401 must fail the probe, and `probe_success` is 1 only when the application actually responds — `up` merely proves Prometheus reached the exporter.
 
 ## Building the dashboard and firing the alert
 

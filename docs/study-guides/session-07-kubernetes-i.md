@@ -1,13 +1,13 @@
 ---
-title: "Session 08 — Kubernetes I"
-session: 08
-source: "oriolrius/esade-devops:backlog/docs/doc-10 - Session-08-Kubernetes-I.md"
-source_revision: 4a391ec3847b48d414a2ff3b35a9092eb319984d
+title: "Session 07 — Kubernetes I"
+session: 07
+source: "oriolrius/esade-devops:backlog/docs/doc-10 - Session-07-Kubernetes-I.md"
+source_revision: e8b6c344f1faa71c136b4f6e098535f8cec82d5c
 ---
 
-# Session 08 — Kubernetes I
+# Session 07 — Kubernetes I
 
-Session 08 moves hello-world from Docker Compose onto a self-healing, scalable Kubernetes
+Session 07 moves hello-world from Docker Compose onto a self-healing, scalable Kubernetes
 Deployment on a k3s cluster the student owns end to end. The same Terraform repo that provisioned
 a `t3.medium` for Compose now provisions a `t3.large` whose cloud-init installs Docker and k3s;
 the end state is every student personally scaling, killing, rolling-updating, and rolling back
@@ -16,7 +16,7 @@ things is the point.
 
 ## Rebuilding the machine: Terraform brings k3s
 
-The lab begins by merging a course infra module update (`starter-s08-v1.1.0`) that introduces a
+The lab begins by merging a course infra module update (`starter-s07-v2.0.0`) that introduces a
 new `k3s_enabled` variable and a `t3.large` default instance type — this variable does not exist
 in the module applied back in Session 6, so the merge must happen before editing tfvars. Setting
 `instance_type = "t3.large"` and `k3s_enabled = true`, then running `terraform plan`, shows a
@@ -98,8 +98,8 @@ pods while old, still-Ready pods keep serving — zero downtime — and
 
 The session states an explicit depth cap: no Kustomize, no EKS or any managed control plane, no
 operators, CRDs, RBAC internals, service meshes, or multi-node scheduling. Helm, Ingress,
-ConfigMaps/Secrets, and PersistentVolumeClaims arrive in Session 9. If a student or their AI
-assistant reaches for any of these during Session 8 — unsolicited Ingress, HPA, resource limits,
+ConfigMaps/Secrets, and PersistentVolumeClaims arrive in Session 8. If a student or their AI
+assistant reaches for any of these during Session 7 — unsolicited Ingress, HPA, resource limits,
 or Kustomize overlays in an AI-generated manifest — the correct response is to delete them:
 today's manifests are course-supplied plain YAML on purpose, because the graded skill is operating
 Kubernetes objects, not templating them.

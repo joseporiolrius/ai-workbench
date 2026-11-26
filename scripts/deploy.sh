@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Gated workbench release: Helm rollout + corpus promotion as ONE recoverable release (S9 WB-09, S12 RAG-07).
+# Gated workbench release: Helm rollout + corpus promotion as ONE recoverable release (S8 WB-09, S11 RAG-07).
 # Run FROM the clean exact-SHA release checkout:
 #   scripts/with-release.sh <SHA> scripts/deploy.sh
 #

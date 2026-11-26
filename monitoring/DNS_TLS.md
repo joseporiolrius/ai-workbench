@@ -1,4 +1,4 @@
-# DNS and HTTPS operations for S10–S14
+# DNS and HTTPS operations for S8–S12 and the final exam
 
 The workbench probe targets `https://wb.aNNN.dbai24.i40sys.com/` with the
 existing basic-auth Secret. It requires TLS, verifies the hostname and chain,

@@ -1,15 +1,15 @@
-# S12 starter increment — `starter-s12-v1.0.0`
+# S11 starter increment — `starter-s11-v2.0.0`
 
-**Ref:** `starter-s12-v1.0.0` (current: `starter-s12-v1.2.0`, below) (annotated tag, descendant of `starter-s10-v1.2.0`). Immutable:
-fixes ship as a new tag, never by moving this one.
+**Ref:** `starter-s11-v2.0.0` (annotated tag, descendant of `starter-s09-v2.0.0`). It carries the
+DBAI 26/27 session numbers (decision-15). Immutable: fixes ship as a new tag, never by moving this one.
 
 ## Import
 
-Import the current tag, `starter-s12-v1.2.0`, one command per line:
+Import the current tag, `starter-s11-v2.0.0`, one command per line:
 
 ```bash
 git fetch upstream --tags
-git merge starter-s12-v1.2.0 -m "chore: import S12 starter"
+git merge starter-s11-v2.0.0 -m "chore: import S11 starter"
 git push origin main
 ```
 
@@ -22,7 +22,7 @@ and it **updates** three instructor files:
 - `course-artifacts.yaml` (records appended; nothing earlier changes).
 
 Your `my-values.yaml`, `.github/workflows/deploy.yml`, `JOURNAL.md`, `evidence/**`, `infra/`,
-Compose, `pi-config/` and S10 dashboard/homework files are untouched.
+Compose, `pi-config/` and S9 dashboard/homework files are untouched.
 Retained-file check (instructor): `esade-devops scripts/check-starter-inventory.py --retained-check <repo> <before> <after>`.
 
 `scripts/smoke_release.py` asks the deployed agent with the provider/model from **your deployed**
@@ -55,82 +55,31 @@ Input revisions (qualified before this tag):
 - GATEWAY-10 fixture results: good 10/10, decoy 2/10;
 - Qdrant `v1.15.5`, pi-web-ui `1.0.0`, ec2-console `operations-0.2.0` (t3.large, k3s v1.30.5+k3s1).
 
-## You author in S12 (never shipped)
+## You author in S11 (never shipped)
 
 - `extensions.search_docs.enabled: true` (and the `topK` homework) in **your** `my-values.yaml`.
 - The `ingest → retrieval-eval → deploy` jobs in **your** `.github/workflows/deploy.yml`
   (RAG_RELEASE.md §10 gives the contract and a complete skeleton).
 - Your five appended golden questions (`docs/CORPUS.md`, keep q01–q10).
-- `docs/study-guides/session-13-defense-faq.md` in the stale-index drill (§12). The decoy
+- `docs/study-guides/session-12-defense-faq.md` in the stale-index drill (§12). The decoy
   `rag-settings.yaml` edit (§11) is reverted in a new commit.
-- Evidence under `evidence/s12/` and your journal.
+- Evidence under `evidence/s11/` and your journal.
 
-## v1.0.1 — `starter-s12-v1.0.1`
+## Notes on this increment
 
 - **Release smoke retries gateway rate limits.** If the smoke's agent run fails only because the
   course gateway answered HTTP 429 (your ingestion has just used the key's per-minute quota), it waits
   for the key's window to reset and tries again, up to 3 times. Any other failure is still final.
   See `docs/RAG_RELEASE.md` §8.
-- **operations-0.3.0 infra inputs** (from `starter-s08/s09/s10-v1.3.0`): `root_volume_gb`,
-  `web_ingress_cidrs`, `web_ingress_self`. See `infra/MODULE_PROVENANCE.md`.
-
-Import, one command per line:
-
-```bash
-git fetch upstream --tags
-git merge starter-s12-v1.0.1
-```
-
-Nothing else changes, and `starter-s12-v1.0.0` stays published.
-
-## M12 HTTPS candidate (not yet an immutable classroom release)
-
-The cumulative M12 branch merges the S09/S10 HTTPS changes into this S12 increment.
-Use its reviewed full commit SHA for qualification; do not use the historical imports above
-as an HTTPS-compatible release. TASK-186 must pass before TASK-187 publishes the new tag.
-
-Keep the assigned `wb.<student-id>.dbai24.i40sys.com` hostname, the existing TLS Secret,
-and BasicAuth enabled. The instructor owns cert-manager, the issuer, the scoped DNS credential,
-and TLS Secret lifecycle; Helm and corpus rollback must preserve them. Terraform must allow
-TCP443 as well as the HTTP-to-HTTPS redirect on80. The release smoke now checks HTTPS with
-normal hostname/chain validation, then exercises the same gated retrieval path as before.
-
-Qualification uses k3s1.34.12+k3s1 with cert-manager1.21.3; this is instructor preparation,
-not a student upgrade exercise. Explicit staging CA trust is allowed only for instructor
-qualification (`CURL_CA_BUNDLE`); classroom use requires a publicly trusted certificate.
-Do not disable certificate verification or replace the named ingress with an IP address.
-
-## v1.1.1 — `starter-s12-v1.1.1` (docs only)
-
-A documentation fix of `starter-s12-v1.1.0`. No file in `docs/study-guides/`, `ingestion/*.py`,
-`rag-settings.yaml`, `evals/`, the chart or the scripts changes, so the corpus hash `8626868a…`, the
-ingestion bundle and the qualification stay valid.
-
-- Every command in this file, `ingestion/README.md` and `docs/RAG_RELEASE.md` §9 is one plain
-  command per line: no `&`, no `&&`, no line continuations. The Qdrant port-forward runs in its
-  own SSH session.
-- Part A names the plain evaluation first:
-  `QDRANT_COLLECTION=study_guides_manual uv run --project ingestion --locked pytest evals/ -v`
-  and `echo $?`. `scripts/run-eval.sh` writes the receipt in Part B.
-- `ingestion/README.md` describes `ingest.py` as a readable pipeline.
-- `docs/RAG_RELEASE.md` §10 gains a complete three-job workflow skeleton with the Session 9
-  host-key `fingerprint:` pin.
-
-`starter-s12-v1.0.0`, `v1.0.1` and `v1.1.0` stay published.
-
-## v1.2.0 — `starter-s12-v1.2.0` (corpus change)
-
-A content change of one study guide, so a MINOR tag: the corpus is part of the release, and a new
-corpus hash is a new corpus. Only `docs/study-guides/session-12-llmops-rag.md` changes:
-
-- `ingest.py` is described as readable (no line count).
-- Part A evaluates with plain `pytest evals/ -v` and `echo $?`; `scripts/run-eval.sh --manual`
-  writes the receipt before a promotion.
-- It names this tag, `starter-s12-v1.2.0`.
-
-Corpus: 12 guides → 163 chunks (unchanged), corpus hash `8626868a…` → `f166e67c…`. With the
-published Session 13 FAQ: 13 guides → 165 chunks. Ingestion source, settings, golden set, chart,
-scripts and the ingestion image are unchanged. The golden set (`course-embed`) and the decoy
-drill re-qualify the new corpus on a course VM; the course repository records the result.
-
-Import it as shown at the top of this file. `starter-s12-v1.1.1` stays published.
+- **operations-0.3.0 infra inputs:** `root_volume_gb`, `web_ingress_cidrs`, `web_ingress_self`
+  (`infra/MODULE_PROVENANCE.md`).
+- **HTTPS.** Keep the assigned `wb.<student-id>.dbai24.i40sys.com` hostname, the existing TLS
+  Secret and BasicAuth. The instructor owns cert-manager, the issuer, the scoped DNS credential and
+  the TLS Secret lifecycle; Helm and corpus rollback preserve them. Terraform allows TCP 443 and the
+  HTTP-to-HTTPS redirect on 80. The release smoke checks HTTPS with normal hostname and chain
+  validation, then exercises the gated retrieval path. Staging CA trust (`CURL_CA_BUNDLE`) is only
+  for instructor qualification; never disable certificate verification.
+- **One command per line** in this file, `ingestion/README.md` and `docs/RAG_RELEASE.md` §9: no `&`,
+  no `&&`, no line continuations. The Qdrant port-forward runs in its own SSH session.
+- **Corpus:** 12 study guides (13 with your Session 12 FAQ). The corpus hash and its retrieval
+  qualification are recorded in `course-artifacts.yaml` and `evals/QUALIFICATION.md`.

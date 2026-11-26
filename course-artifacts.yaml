@@ -1,11 +1,16 @@
-# ai-workbench course artifact manifest — S9 increment (STARTER-11).
+# ai-workbench course artifact manifest — S8 increment (STARTER-11).
 # Schema: dbai/course-artifacts/v1 (esade-devops contracts/course-artifacts.schema.md).
-# The images and gateway alias the S9 chart (charts/ai-workbench, in this tree) is
-# qualified with. Later increments (S10 monitoring, S12 retrieval) ADD records here.
+# The images and gateway alias the S8 chart (charts/ai-workbench, in this tree) is
+# qualified with. Later increments (S9 monitoring, S11 retrieval) ADD records here.
 schema: dbai/course-artifacts/v1
 baseline_version: "1.0.0"
 
-# --- S10 (STARTER-12): monitoring releases -> pinned charts + image overrides
+# --- S9 (STARTER-12): monitoring releases -> pinned charts + image pins
+# Every image pin below is written INLINE in the
+# committed monitoring/*-values.yaml (students run plain `helm install ...
+# --values`). `image_overrides` records the value key path of each pin;
+# `python3 scripts/monitoring-inventory.py check` verifies that each values file
+# carries exactly these pins and that the render contains only these mirrors.
 monitoring:
   namespace: monitoring
   approved_registry: ghcr.io/oriolrius
@@ -52,7 +57,7 @@ monitoring:
 
 artifacts:
   # Two visibly distinct course UI builds from the same pinned fork revision (WB-01/02):
-  # 1.0.0 shows build label course-1.0.0, 1.1.0 shows course-1.1.0. S9 upgrades 1.0.0 ->
+  # 1.0.0 shows build label course-1.0.0, 1.1.0 shows course-1.1.0. S8 upgrades 1.0.0 ->
   # 1.1.0 with an image-only commit and reverts it; both tags are immutable.
   - id: image-pi-web-ui-1.0.0
     kind: image
@@ -66,7 +71,7 @@ artifacts:
     evidence:
       - source_revision: oriolrius/pi-web-ui@3591e494639661dd6cff565e4e199243183c0fe0 (tag course-v0.94.1)
         artifact_revision: "sha256:705d739a93f9494dcfca715bada746e47a617224706870c8552348b6d01cf7d3"
-        scenario: "published, anonymous pull on amd64, /health 200, OCI label org.opencontainers.image.version=course-1.0.0 (WB-02); deployed by the S9 chart (WB-06/WB-11)"
+        scenario: "published, anonymous pull on amd64, /health 200, OCI label org.opencontainers.image.version=course-1.0.0 (WB-02); deployed by the S8 chart (WB-06/WB-11)"
         command_or_interaction: docker buildx imagetools inspect ghcr.io/oriolrius/pi-web-ui:1.0.0
         observed_result: "digest sha256:705d739a…; labels course.build=1, version course-1.0.0"
         time_utc: "2026-09-24T15:00:00Z"
@@ -119,7 +124,10 @@ artifacts:
         time_utc: "2026-09-24T13:54:17Z"
         limitation: gateway-level
 
-  # ================================================================ S10 monitoring (STARTER-12)
+  # ================================================================ S9 monitoring (STARTER-12)
+  # Evidence below is historical: it was recorded at be0cc65, when the pins were
+  # injected by the since-removed installer script. The same pins are now inline
+  # in monitoring/*-values.yaml and re-verified by the inventory check.
   # ---------------------------------------------------------------- charts
   - id: monitoring-chart-prometheus
     kind: monitoring_chart
@@ -283,7 +291,7 @@ artifacts:
         time_utc: "2026-09-23T18:02:45Z"
         limitation: "amd64 only exercised (course VM); other platforms are recorded from the upstream index, not run"
 
-  # ================================================================ S12 retrieval (STARTER-14)
+  # ================================================================ S11 retrieval (STARTER-14)
   - id: image-workbench-ingestion
     kind: image
     status: qualified
@@ -362,7 +370,7 @@ artifacts:
         time_utc: "2026-09-24T13:52:00Z"
         limitation: "probe set here; golden-set score qualified separately: decoy 2/10 < 0.8 (retrieval.qualification, GATEWAY-10)"
 
-# S12 retrieval embedding contract (GATEWAY-04). The evaluator ALWAYS queries with
+# S11 retrieval embedding contract (GATEWAY-04). The evaluator ALWAYS queries with
 # evaluator_query_alias; a candidate's rag-settings.yaml may choose the decoy for
 # INGESTION (the sabotage drill) but can never change the query alias.
 retrieval:
@@ -376,11 +384,12 @@ retrieval:
   # chat alias requires re-running it (evals/QUALIFICATION.md). No exact decoy score is promised.
   qualification:
     status: qualified
-    fixture: { source: oriolrius/ai-workbench@fcf13de3312d0f57bde59697671e9563016901c4, corpus_hash: 8626868a064b8e1926d8ab57339fd0c2f410c8d004ca236b54950d6f66e1ba65, golden_set: evals/golden_set.yaml, questions: 10, k: 3, threshold: 0.8, chunks: 163 }
+    fixture: { source: joseporiolrius/ai-workbench starter-s11-v2.0.0 (corpus of the DBAI 26/27 numbering), corpus_hash: f147e8998d07f124fd7ebe8d128ae5373643715776968c20305f7141a32c3c66, golden_set: evals/golden_set.yaml, questions: 10, k: 3, threshold: 0.8, chunks: 162 }
     good:  { ingestion_alias: course-embed,       query_alias: course-embed, dimension: 4096, hits: 10, total: 10, passed: true }
     decoy: { ingestion_alias: course-embed-decoy, query_alias: course-embed, dimension: 4096, hits: 2,  total: 10, passed: false }
     gateway_mapping: "course-embed = nan.builders qwen3-embedding; course-embed-decoy = same model + y0-stack-litellm@95817bf course_decoy.py (seed 1012)"
     ingestion_image: ghcr.io/oriolrius/workbench-ingestion:0.1.0@sha256:9ffe55ae68afa5b0a04955b187fc6bf101df728ab2b074ca5b74fbb3d02a0d70
     environment: "ec2-console operations profile (t3.large eu-west-1), k3s v1.30.5+k3s1, chart ai-workbench 0.3.0, workbench-qdrant ghcr.io/oriolrius/qdrant:v1.15.5"
     time_utc: "2026-09-24T20:18:00Z"
-    reverified: "2026-09-25 single-text embedding (gateway batch-misorder fix, ai-workbench 66efa27): good 10/10, decoy 2/10, 0/165 misaligned live vectors; CD fixture oriolrius/dbai24-s12-fixture deploy-12.7"
+    reverified: "2026-09-25 single-text embedding (gateway batch-misorder fix, ai-workbench 66efa27): good 10/10, decoy 2/10, 0/165 misaligned live vectors; CD fixture oriolrius/dbai24-s11-fixture, release tag deploy-12.7 (named before decision-15)"
+    requalified: "2026-11-26T10:22:45Z (CAL-04, renumbered corpus f147e899…, 12 guides -> 162 chunks): good 10/10 PASS, decoy 2/10 FAIL as intended, dim 4096 both; ingestion from the workstation (uv, ingestion/ingest.py) against ghcr.io/oriolrius/qdrant:v1.15.5 in Docker, gateway https://litellm.joor.net/v1 with a temporary key; the in-cluster image run and the browser search_docs check were not repeated"

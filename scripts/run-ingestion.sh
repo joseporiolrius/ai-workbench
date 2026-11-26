@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the S12 candidate ingestion Job for one release SHA and wait for it (RAG-02).
+# Run the S11 candidate ingestion Job for one release SHA and wait for it (RAG-02).
 # Run FROM the clean exact-SHA release checkout (never your editing checkout):
 #   scripts/with-release.sh <SHA> scripts/run-ingestion.sh <SHA>
 #

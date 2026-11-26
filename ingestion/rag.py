@@ -1,4 +1,4 @@
-"""Shared S12 retrieval helpers: settings, chunking, gateway embeddings, Qdrant REST.
+"""Shared S11 retrieval helpers: settings, chunking, gateway embeddings, Qdrant REST.
 
 ingest.py, search.py and the evaluator import this module. Everything here is plain
 HTTP (httpx) against two services:
@@ -30,7 +30,7 @@ import yaml
 from corpus import CorpusError, Document
 
 SETTINGS_KEYS = {"embedding_model", "collection_prefix", "chunk_size", "chunk_overlap", "top_k"}
-PROTECTED = {"monitoring_demo"}  # S10 fixture: ingestion never writes it
+PROTECTED = {"monitoring_demo"}  # S9 fixture: ingestion never writes it
 NAME = re.compile(r"^[A-Za-z0-9_-]{1,255}$")
 EMBED_PARALLEL = 4
 RETRIES = 3
@@ -327,7 +327,7 @@ def check_writable(qdrant: Qdrant, collection: str, prefix: str) -> str:
     if not NAME.fullmatch(collection):
         raise RagError(f"invalid collection name {collection!r}")
     if collection in PROTECTED:
-        raise RagError(f"refusing to write {collection!r}: protected fixture (S10 monitoring), never modified by ingestion")
+        raise RagError(f"refusing to write {collection!r}: protected fixture (S9 monitoring), never modified by ingestion")
     if collection == prefix:
         raise RagError(f"refusing to write {collection!r}: that is the LIVE alias; ingest a candidate "
                        f"({prefix}_manual or {prefix}_<SHA>) and promote it with scripts/promote-corpus.sh")

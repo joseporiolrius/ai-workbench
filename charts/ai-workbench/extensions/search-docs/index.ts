@@ -1,5 +1,5 @@
 /**
- * search_docs — course retrieval tool for the pi coding agent inside pi-web-ui (S12).
+ * search_docs — course retrieval tool for the pi coding agent inside pi-web-ui (S11).
  *
  * The chart mounts this directory at $PI_CODING_AGENT_DIR/extensions/search-docs/ when
  * extensions.search_docs.enabled is true; pi loads index.ts at session start (no build step).
@@ -73,7 +73,7 @@ export default function (pi: ExtensionAPI) {
     name: "search_docs",
     label: "Search course docs",
     description:
-      "Search the DBAI DevOps course study guides (sessions 1-12: labs, tools, commands, repositories, " +
+      "Search the DBAI DevOps course study guides (sessions 1-11: labs, tools, commands, repositories, " +
       "policies and failure modes of THIS course). Returns the most relevant passages with their source " +
       "file. Use it for questions about the course; do not use it for general knowledge.",
     promptSnippet: "search_docs: search this course's study guides; returns cited passages",

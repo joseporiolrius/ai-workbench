@@ -1,4 +1,4 @@
-# S12 ingestion settings — versioned with the corpus; a release candidate is built from
+# S11 ingestion settings — versioned with the corpus; a release candidate is built from
 # exactly these values. Validated by ingestion/rag.py (unknown keys or bad values fail).
 #
 # embedding_model is the INGESTION alias only. Queries (search.py, the evaluator and the

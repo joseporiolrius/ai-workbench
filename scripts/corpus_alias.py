@@ -1,4 +1,4 @@
-"""Atomic promotion / restore of the live Qdrant alias `study_guides` (S12, RAG-06).
+"""Atomic promotion / restore of the live Qdrant alias `study_guides` (S11, RAG-06).
 
 Called by scripts/promote-corpus.sh under the production lock, with QDRANT_URL pointing at its own
 forward. Never deletes or writes a physical collection.

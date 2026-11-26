@@ -1,4 +1,4 @@
-"""Build the revision-named ingestion bundle (ConfigMap) for one release SHA (S12, RAG-01).
+"""Build the revision-named ingestion bundle (ConfigMap) for one release SHA (S11, RAG-01).
 
 Run INSIDE the exact-SHA release worktree, normally through scripts/with-release.sh:
 

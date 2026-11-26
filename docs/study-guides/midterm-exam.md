@@ -1,16 +1,17 @@
 ---
-title: "Session 07 — Midterm Exam"
-session: 07
-source: "oriolrius/esade-devops:backlog/docs/doc-9 - Session-07-Midterm.md"
-source_revision: 4a391ec3847b48d414a2ff3b35a9092eb319984d
+title: "Midterm Exam"
+session: midterm
+source: "oriolrius/esade-devops:backlog/docs/doc-9 - Midterm-Exam.md"
+source_revision: e8b6c344f1faa71c136b4f6e098535f8cec82d5c
 ---
 
-# Session 07 — Midterm Exam
+# Midterm Exam
 
-Session 07 is the midterm: a 180-minute exam proving the student can explain (closed-book) and
+The midterm is not a numbered session: it takes place on one day of the midterm week
+(15–19/03/2027, after Session 6), with no preparation class. It is a 180-minute exam proving the student can explain (closed-book) and
 repair, under live fault conditions with AI assistance allowed, the automated delivery system
 built across Sessions 1–6. It counts for 20% of the course grade. The end state is a healthy
-stack, a merged `exam/midterm` pull request with green CI, and a graded journal — S8 must start
+stack, a merged `exam/midterm` pull request with green CI, and a graded journal — S7 must start
 from a known-good environment, so a final health verification is mandatory before the exam ends.
 
 ## Structure and timing
@@ -97,5 +98,5 @@ loop, the project component (30% of the grade), and the comprehensive final exam
 the same S1–S6 foundations). A student who misses the exam with justified cause sits an equivalent
 make-up: same structure, a different fault pair from the same menu, theory from the same
 know-cold lists. Fault classes recur later in Kubernetes-flavored form (a Compose port-mapping
-fault reappears as a Service selector fault in Session 9), so gaps exposed here are worth closing
+fault reappears as a Service selector fault in Session 8), so gaps exposed here are worth closing
 before later sessions build on them.

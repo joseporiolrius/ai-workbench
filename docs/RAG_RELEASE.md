@@ -1,4 +1,4 @@
-# S12 corpus release — from a commit to the live `study_guides` alias
+# S11 corpus release — from a commit to the live `study_guides` alias
 
 A corpus release is ordinary software delivery. **One full commit SHA** determines:
 
@@ -74,7 +74,7 @@ and `course.dbai/revision` label:
 Ingestion stores the revision and corpus hash in every point it writes.
 
 **A new FAQ needs no image rebuild.** Commit
-`docs/study-guides/session-13-defense-faq.md` and build the bundle for the new SHA. The
+`docs/study-guides/session-12-defense-faq.md` and build the bundle for the new SHA. The
 `revision`, `corpus_hash` and `bundle_hash` change, and the `image` digest stays the same.
 
 **Create, never `apply`.** Put the bundle into the cluster with `kubectl create`, or
@@ -328,7 +328,7 @@ Under the production lock, `deploy.sh` runs four steps in order. Any failure aft
 | 1. **Receipt gate.** `receipt.py verify` for this SHA, including the stored candidate | exit 1. No Helm rollout, no alias change |
 | 2. **Helm.** `helm upgrade --install --atomic --wait --timeout 3m` with `my-values.yaml` | exit 1. `--atomic` keeps or restores the previous revision; the alias is **not** promoted |
 | 3. **Alias.** `promote-corpus.sh <SHA>` (atomic) | the helper restores the alias, then `deploy.sh` rolls Helm back to the previous revision, or uninstalls a failed first release |
-| 4. **Smoke.** Authenticated `GET /api/health` through the Traefik ingress (credentials from the S10 probe Secret `monitoring/workbench-probe-auth`), then the **deployed agent** answers a golden question. It must make a successful `search_docs` call whose passages come from **this** SHA's corpus | the previous alias **and** the previous Helm revision are restored. For a first release, the install is removed and no alias remains |
+| 4. **Smoke.** Authenticated `GET /api/health` through the Traefik ingress (credentials from the S9 probe Secret `monitoring/workbench-probe-auth`), then the **deployed agent** answers a golden question. It must make a successful `search_docs` call whose passages come from **this** SHA's corpus | the previous alias **and** the previous Helm revision are restored. For a first release, the install is removed and no alias remains |
 
 `release-record.json`, in the state dir, records the SHA, the status (`deployed`, `rejected`,
 `helm-failed`, `promote-failed` or `smoke-failed`), the previous and new Helm revisions, the
@@ -338,9 +338,9 @@ If the compensation itself fails, the helper prints `COMPENSATION FAILED`. Then 
 and compare with the last good record.
 
 **Old tags run their own helpers.** `with-release.sh` executes the scripts *at the release SHA*.
-Re-running a tag made before this S12 tooling existed runs the S9 `deploy.sh`, which has no
+Re-running a tag made before this S11 tooling existed runs the S8 `deploy.sh`, which has no
 receipt gate and no alias step, and which wrote its record to `receipt.json`. Re-release old
-content on a new commit instead of re-running a pre-S12 tag.
+content on a new commit instead of re-running a pre-S11 tag.
 
 **Gateway rate limit during the smoke.** The course key allows a limited number of requests per
 minute, and the release's own ingestion has just used many of them. When the smoke's agent run
@@ -350,7 +350,7 @@ up to 3 more times. Any other smoke failure is final at once, and the release is
 
 ## 9. Classroom manual candidate (manual mode) versus release (SHA mode)
 
-| | **Manual mode** (S12 Part A/B, local practice) | **SHA mode** (release gate, Actions or `with-release`) |
+| | **Manual mode** (S11 Part A/B, local practice) | **SHA mode** (release gate, Actions or `with-release`) |
 |---|---|---|
 | where | your editing checkout, repository root | the clean release checkout `~/releases/workbench/<SHA>` |
 | candidate | `study_guides_manual` (a new name for each changed corpus) | `study_guides_<SHA>`, built by the Job |
@@ -428,9 +428,9 @@ deploy          scripts/with-release.sh "$RELEASE_SHA" scripts/deploy.sh        
   its helpers and its candidate `study_guides_<old-SHA>`. It deploys that old release again. Your
   editing checkout on the VM is never reset. Rehearsed: a re-run of an earlier tag redeployed its
   163-point corpus. Re-running the latest tag then restored the FAQ release.
-- **A complete skeleton.** Start from your Session 9 job and keep its pinned action and its
-  host-key `fingerprint:` line (your VM's value, from Session 9). The VM fetches `origin` itself,
-  so it needs read access to your repository, as in Session 9:
+- **A complete skeleton.** Start from your Session 8 job and keep its pinned action and its
+  host-key `fingerprint:` line (your VM's value, from Session 8). The VM fetches `origin` itself,
+  so it needs read access to your repository, as in Session 8:
 
 ```yaml
 name: Deploy Workbench
@@ -454,7 +454,7 @@ jobs:
           host: ${{ secrets.VM_HOST }}
           username: ubuntu
           key: ${{ secrets.VM_SSH_KEY }}
-          fingerprint: SHA256:<your VM host-key fingerprint, from Session 9>
+          fingerprint: SHA256:<your VM host-key fingerprint, from Session 8>
           envs: RELEASE_SHA,GITHUB_RUN_ID
           command_timeout: 20m
           script: |
@@ -472,7 +472,7 @@ jobs:
           host: ${{ secrets.VM_HOST }}
           username: ubuntu
           key: ${{ secrets.VM_SSH_KEY }}
-          fingerprint: SHA256:<your VM host-key fingerprint, from Session 9>
+          fingerprint: SHA256:<your VM host-key fingerprint, from Session 8>
           envs: RELEASE_SHA,GITHUB_RUN_ID
           command_timeout: 20m
           script: |
@@ -489,7 +489,7 @@ jobs:
           host: ${{ secrets.VM_HOST }}
           username: ubuntu
           key: ${{ secrets.VM_SSH_KEY }}
-          fingerprint: SHA256:<your VM host-key fingerprint, from Session 9>
+          fingerprint: SHA256:<your VM host-key fingerprint, from Session 8>
           envs: RELEASE_SHA,GITHUB_RUN_ID
           command_timeout: 20m
           script: |
@@ -505,7 +505,7 @@ jobs:
 ## 11. Drill: embedding sabotage on an immutable tag (instructor fixture)
 
 1. **Baseline.** Release a known-good tag and record `helm history`, the alias target, and the
-   live point count plus a content hash (`evidence/s12/`).
+   live point count plus a content hash (`evidence/s11/`).
 2. **Sabotage.** Change **only** `rag-settings.yaml`: `embedding_model: course-embed-decoy`.
    Commit, tag and push. Expected: `ingest` is **green**, because the decoy has the same 4096
    dimensions, so the candidate `study_guides_<bad-SHA>` is built. `retrieval-eval` is **red**,
@@ -524,21 +524,21 @@ touching the live collection.
 
 ## 12. Drill: new FAQ reaches retrieval only through a release
 
-1. Ask the workbench about the Session 13 defense format and open the `search_docs` card. It
+1. Ask the workbench about the Session 12 defense format and open the `search_docs` card. It
    cites no `session-13` file. The model may answer from general knowledge or, as in the
    rehearsal, say it cannot find the answer. Neither outcome proves freshness. The **tool card's
    sources** do.
-2. Add `docs/study-guides/session-13-defense-faq.md` with the policy: every student submits a
+2. Add `docs/study-guides/session-12-defense-faq.md` with the policy: every student submits a
    4-minute recorded demo; about 10 randomly selected students defend live; each student
    reviews two recordings. Commit and push `main` **without a tag**. No workflow runs, and the
    live alias, point count and corpus identity are unchanged. The same question still cites no
    FAQ.
-3. Tag `deploy-12.N` and push it. The Job's bundle now has 13 documents and a new corpus hash, on
+3. Tag `deploy-11.N` and push it. The Job's bundle now has 13 documents and a new corpus hash, on
    the **same** ingestion image digest. The evaluation passes, the candidate is promoted, and
-   the answer now cites `docs/study-guides/session-13-defense-faq.md` with the four-minute,
+   the answer now cites `docs/study-guides/session-12-defense-faq.md` with the four-minute,
    about-ten and two-reviews facts.
 4. Record the old and new SHA, the corpus hash, the alias target and the cited source in
-   `evidence/s12/`. Keep every earlier file and piece of evidence.
+   `evidence/s11/`. Keep every earlier file and piece of evidence.
 5. **Homework follow-up.** Append golden entries that only the new FAQ can answer, keeping q01–q10
    (`docs/CORPUS.md`). Release again and show the gate green on the expanded set.
 

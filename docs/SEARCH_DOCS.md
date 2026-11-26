@@ -1,4 +1,4 @@
-# `search_docs` — model-selected course retrieval in pi-web-ui (S12)
+# `search_docs` — model-selected course retrieval in pi-web-ui (S11)
 
 `search_docs` is a pi agent **extension**, a tool that the chat model may call.
 It ships with the course chart:
@@ -66,7 +66,7 @@ No error message contains the course key.
 Set `extensions.search_docs.topK: 1`, `helm upgrade`, and ask three golden-set questions. Record
 the answer, the citation and the number of `search_docs` calls, then restore `topK: 3` and
 upgrade again. Do **not** expect every answer to degrade. In the instructor run (three golden
-questions: S10 individual charts, S8 liveness vs readiness, S11 local `mlruns`), all three
+questions: S9 individual charts, S7 liveness vs readiness, S10 local `mlruns`), all three
 answers stayed correct with `topK: 1`. The model compensated by searching more often: 4, 1 and 7
 calls, compared with 2, 1 and 2 at `topK: 3`. Degradation shows up when the needed fact is spread
 over several chunks, or when the best chunk is not the first hit. Write down which failure mode

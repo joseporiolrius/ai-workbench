@@ -1,13 +1,13 @@
 ---
-title: "Session 11 — MLOps: Models Are Artifacts Too"
-session: 11
-source: "oriolrius/esade-devops:backlog/docs/doc-13 - Session-11-MLOps-MLflow.md"
-source_revision: 4a391ec3847b48d414a2ff3b35a9092eb319984d
+title: "Session 10 — MLOps: Models Are Artifacts Too"
+session: 10
+source: "oriolrius/esade-devops:backlog/docs/doc-13 - Session-10-MLOps-MLflow.md"
+source_revision: e8b6c344f1faa71c136b4f6e098535f8cec82d5c
 ---
 
-# Session 11 — MLOps: Models Are Artifacts Too
+# Session 10 — MLOps: Models Are Artifacts Too
 
-Session 11 steps off the k3s cluster entirely: MLflow's tracking server and model registry run as a `uv` process on the student's own VM, off-cluster on purpose, to train and compare a predictive-maintenance "overheat" model, register the best version, and write a quality-gate script that passes a good model and rejects a bad one by exit code — the exact pattern Session 12 reuses for RAG retrieval quality.
+Session 10 steps off the k3s cluster entirely: MLflow's tracking server and model registry run as a `uv` process on the student's own VM, off-cluster on purpose, to train and compare a predictive-maintenance "overheat" model, register the best version, and write a quality-gate script that passes a good model and rejects a bad one by exit code — the exact pattern Session 11 reuses for RAG retrieval quality.
 
 ## Why models rot without tracking
 
@@ -23,11 +23,11 @@ The course repo `github.com/oriolrius/overheat-model` (adapted from the archived
 
 ## Running the server and the hyperparameter sweep
 
-The MLflow server binds to loopback only — `uv run mlflow server --host 127.0.0.1 --port 5000 --backend-store-uri sqlite:///mlflow.db --artifacts-destination ./mlartifacts` — because the VM is public and MLflow ships with no authentication; the same "make it private" lesson as Session 09's ingress milestone. The UI is reached from the laptop via `ssh -L 5000:127.0.0.1:5000`. `MLFLOW_TRACKING_URI=http://127.0.0.1:5000` must be exported in the training shell, or runs silently land in a local `./mlruns` directory instead of the server — the classic AI-generated mistake, symptom: "training succeeds but the UI stays empty." A baseline run (`--run-name baseline-c1`) plus a sweep over regularization strength `C` (`0.001, 0.01, 0.1, 1.0, 10, 100`) produces at least 6 tracked runs, each carrying params (`c`, `features`, seed), metrics (`accuracy`, `f1`), the model artifact, and the git commit — the reproducibility receipt.
+The MLflow server binds to loopback only — `uv run mlflow server --host 127.0.0.1 --port 5000 --backend-store-uri sqlite:///mlflow.db --artifacts-destination ./mlartifacts` — because the VM is public and MLflow ships with no authentication; the same "make it private" lesson as Session 08's ingress milestone. The UI is reached from the laptop via `ssh -L 5000:127.0.0.1:5000`. `MLFLOW_TRACKING_URI=http://127.0.0.1:5000` must be exported in the training shell, or runs silently land in a local `./mlruns` directory instead of the server — the classic AI-generated mistake, symptom: "training succeeds but the UI stays empty." A baseline run (`--run-name baseline-c1`) plus a sweep over regularization strength `C` (`0.001, 0.01, 0.1, 1.0, 10, 100`) produces at least 6 tracked runs, each carrying params (`c`, `features`, seed), metrics (`accuracy`, `f1`), the model artifact, and the git commit — the reproducibility receipt.
 
 ## Comparing, registering, and gating
 
-In the MLflow UI, selecting all runs and choosing Compare shows a parallel-coordinates view of `c` against accuracy. The best run is registered as model `overheat-classifier` (via the UI's "Register model" button or `src/register.py --run-id <ID> --name overheat-classifier`), producing version 1. `quality_gate.py` is deliberately tiny: it fetches the run behind a model version, reads `run.data.metrics["accuracy"]`, and either prints `PASSED` and exits 0, or prints `REJECTED: accuracy ... < ...` and exits 1. Running it against version 1 with `--min-accuracy 0.85` exits 0. Training a deliberately bad model — dropping the engineered `temp_diff` feature (`--features temp_a,temp_b`) — and registering it as version 2 makes the same gate print `REJECTED` and exit 1, because the feature engineering *was* the value. That `exit 1` is exactly what a GitHub Actions step reads, and Session 12 reuses the identical three-line gate pattern against a RAG hit@k score instead of accuracy.
+In the MLflow UI, selecting all runs and choosing Compare shows a parallel-coordinates view of `c` against accuracy. The best run is registered as model `overheat-classifier` (via the UI's "Register model" button or `src/register.py --run-id <ID> --name overheat-classifier`), producing version 1. `quality_gate.py` is deliberately tiny: it fetches the run behind a model version, reads `run.data.metrics["accuracy"]`, and either prints `PASSED` and exits 0, or prints `REJECTED: accuracy ... < ...` and exits 1. Running it against version 1 with `--min-accuracy 0.85` exits 0. Training a deliberately bad model — dropping the engineered `temp_diff` feature (`--features temp_a,temp_b`) — and registering it as version 2 makes the same gate print `REJECTED` and exit 1, because the feature engineering *was* the value. That `exit 1` is exactly what a GitHub Actions step reads, and Session 11 reuses the identical three-line gate pattern against a RAG hit@k score instead of accuracy.
 
 ## Evidence, checkpoints, and things to know cold
 

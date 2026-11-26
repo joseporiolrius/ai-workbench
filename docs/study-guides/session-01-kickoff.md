@@ -2,7 +2,7 @@
 title: "Session 01 — Kickoff: Why Industrialize Software (and AI)"
 session: 01
 source: "oriolrius/esade-devops:backlog/docs/doc-3 - Session-01-Kickoff.md"
-source_revision: 4a391ec3847b48d414a2ff3b35a9092eb319984d
+source_revision: e8b6c344f1faa71c136b4f6e098535f8cec82d5c
 ---
 
 # Session 01 — Kickoff: Why Industrialize Software (and AI)
@@ -33,4 +33,4 @@ The classic AI mistake this week: an assistant told to "make a private copy from
 
 ## What is deferred, and the deliverable
 
-The course cuts day-one overload from the previous edition (61 slides down to about 25): feature stores, the SageMaker platform tour, MLOps maturity levels, and the EU AI Act are named as deferred — model tracking returns in Session 11 with MLflow, RAG/LLM operations in Session 12. The deliverable due before Session 2 is the repo URL submitted via eCampus, graded on: private repo with professor collaborator, at least three conventional commits, a journal entry naming a verified AI claim, and a green Actions run.
+The course cuts day-one overload from the previous edition (61 slides down to about 25): feature stores, the SageMaker platform tour, MLOps maturity levels, and the EU AI Act are named as deferred — model tracking returns in Session 10 with MLflow, RAG/LLM operations in Session 11. The deliverable due before Session 2 is the repo URL submitted via eCampus, graded on: private repo with professor collaborator, at least three conventional commits, a journal entry naming a verified AI claim, and a green Actions run.

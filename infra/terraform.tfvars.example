@@ -12,20 +12,25 @@ ssh_public_key_path = "/absolute/path/to/dbai.pub"  # your controller-local SSH 
 # bootstrap_template_path defaults to ./cloud-init.yaml (byte-identical to the
 # controller's containers profile template). Leave unset to keep it.
 
-# Optional, only once enrolled in later sessions:
-# deploy_public_key_path     = "/absolute/path/to/deploy.pub"
+# Copy the two key lines when the controller has them
+# (console.sh status <id> -> inputs). The S5 deploy key must be there before S6:
+# deploy_public_key_path     = "/absolute/path/to/gha-deploy.pub"
 # instructor_public_key_path = "/absolute/path/to/instructor.pub"
+# Optional:
 # my_ip_cidr                 = "203.0.113.4/32"
 # app_ingress_cidrs          = ["203.0.113.4/32"]
 
-# --- S8 operations phase (k3s) ---
-# instance_type = "t3.large"   # S8 uses the larger operations instance
-# k3s_enabled   = true         # install the pinned k3s + kubectl + Helm at S8
-# From operations-0.3.0 (your VM was rebuilt at S8 with a 30 GB disk and the own-EIP port-80 rule).
+# --- S7 operations phase (k3s) ---
+# instance_type = "t3.large"   # S7 uses the larger operations instance
+# k3s_enabled   = true         # install the pinned k3s + kubectl + Helm at S7
+# From operations-0.3.0 (your VM was rebuilt at S7 with a 30 GB disk and the own-EIP port-80 rule).
 # Copy the values the controller recorded (console.sh status <id> -> inputs), or the plan is not zero-change:
 # root_volume_gb   = 30
 # web_ingress_self = true
 
-# --- S9: open port 80 for your workbench ingress (doc-11 Part B) ---
-# web_ingress_cidrs = ["0.0.0.0/0"]   # HTTPS and basic-auth are mandatory
+# --- S8: open ports 80 and 443 for your workbench ingress (Session 8 Lab B) ---
+# Set BOTH lines. web_ingress_cidrs is the list of source addresses that can reach the web
+# ports: the course value is the whole internet, so HTTPS and basic-auth are mandatory.
+# With web_ingress_ports alone, 443 opens only for the VM's own address (web_ingress_self).
+# web_ingress_cidrs = ["0.0.0.0/0"]
 # web_ingress_ports = [80, 443]        # HTTP redirects; workbench serves on HTTPS

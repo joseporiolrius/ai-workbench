@@ -1,4 +1,4 @@
-# Study-guide corpus and golden set (S12)
+# Study-guide corpus and golden set (S11)
 
 This README describes the retrieval corpus in `docs/study-guides/` and the questions in
 `evals/golden_set.yaml`. It sits outside `docs/study-guides/` on purpose: only the files
@@ -6,7 +6,7 @@ inside that directory are ingested. Run every command from the **ai-workbench re
 
 ## What is in the corpus
 
-The corpus holds one English study guide per course session, S1 to S12. Each guide is
+The corpus holds one English study guide per course session, S1 to S11. Each guide is
 derived from the course source document named in its front matter:
 
 ```yaml
@@ -77,7 +77,7 @@ nonzero exit if any of these hold:
 - an `expected_source` is not a file in the selected corpus;
 - there are fewer than 10 entries, `threshold` is not in (0, 1], or `k` is not a positive integer.
 
-## Adding your five questions (S12 homework)
+## Adding your five questions (S11 homework)
 
 1. Pick five study guides or sections that the professor's ten questions do not touch.
 2. **Append** five entries after `q10`, with new ids (for example `s01`–`s05`) and questions
@@ -93,10 +93,10 @@ nonzero exit if any of these hold:
 
 The gate uses the fraction `threshold` (0.8), not a fixed count: with 15 questions you need 12 hits.
 
-## Reserved file: `session-13-defense-faq.md`
+## Reserved file: `session-12-defense-faq.md`
 
-The initial corpus deliberately contains **no** `docs/study-guides/session-13-defense-faq.md`,
-and no guide describes the capstone defense format. In the S12 stale-index drill you add this
+The initial corpus deliberately contains **no** `docs/study-guides/session-12-defense-faq.md`,
+and no guide describes the capstone defense format. In the S11 stale-index drill you add this
 file and release it through a tag, then show that a cited answer appears only after the release.
 The file you add states the actual policy:
 

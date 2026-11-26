@@ -1,5 +1,5 @@
 """Post-promotion smoke check: the DEPLOYED workbench answers a course question through the real
-agent -> search_docs -> live alias path, from the release that was just promoted (S12, RAG-07).
+agent -> search_docs -> live alias path, from the release that was just promoted (S11, RAG-07).
 
     smoke_release.py --sha SHA [--namespace workbench] [--deployment workbench-pi-web-ui] [--model P/M]
 
@@ -9,7 +9,7 @@ models.json and extension the browser UI uses) with a golden-set question, then 
   * the returned passages cite docs/study-guides/... and come from corpus revision SHA,
   * a final answer.
 The model is the first provider/model of the models.json the DEPLOYED pod reads (so a student's
-my-values `modelsJson` override, e.g. the S9-era `provider: litellm`, is honoured); --model overrides.
+my-values `modelsJson` override, e.g. the S8-era `provider: litellm`, is honoured); --model overrides.
 
 Gateway rate limits: the course key is limited to a number of requests per minute, and the ingestion
 that just ran used the same key. pi does not retry an HTTP 429, so an attempt that failed ONLY

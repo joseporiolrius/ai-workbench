@@ -2,7 +2,7 @@
 title: "Session 05 — Continuous Delivery"
 session: 05
 source: "oriolrius/esade-devops:backlog/docs/doc-7 - Session-05-Continuous-Delivery.md"
-source_revision: 4a391ec3847b48d414a2ff3b35a9092eb319984d
+source_revision: e8b6c344f1faa71c136b4f6e098535f8cec82d5c
 ---
 
 # Session 05 — Continuous Delivery

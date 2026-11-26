@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
-"""S10 monitoring inventory gate (MON-01).
+"""S9 monitoring inventory gate (instructor-side).
 
-Reads course-artifacts.yaml (the single source of chart versions and image
-pins) and refuses to let anything be installed that is not pinned and approved.
+Reads course-artifacts.yaml (the record of chart versions and image pins) and
+checks that the committed values files carry exactly those pins INLINE: students
+install with plain `helm install ... --values monitoring/<release>-values.yaml`,
+so the values files themselves must render only approved, pinned mirrors.
 
-  monitoring-inventory.py check [--release R]   # render + verify every image
-  monitoring-inventory.py helm-args RELEASE     # args for `helm upgrade --install`
+  monitoring-inventory.py check [--release R]   # inline pins + render + verify every image
+  monitoring-inventory.py helm-args RELEASE     # chart .tgz + values args used by the render
   monitoring-inventory.py evidence              # (on the VM) pulled digests + arch
 
-`check` pulls each chart at its pinned version (verifying the .tgz sha256
-against chart_digest), renders it with the committed values plus the manifest's
-image overrides, and walks EVERY pod template (containers, initContainers,
+`check` first compares every image key path recorded in image_overrides with
+the value written in the committed values file, then pulls each chart at its
+pinned version (verifying the .tgz sha256 against chart_digest), renders it
+with the committed values ONLY (no --set image overrides), and walks EVERY pod
+template (containers, initContainers,
 ephemeralContainers; Deployments, StatefulSets, DaemonSets, Jobs, CronJobs,
 Pods incl. helm hooks/tests). Each rendered image must be an approved mirror
 record with matching tag and digest; each disabled optional workload must not
@@ -120,8 +124,8 @@ def validate_pins(doc: dict) -> list[str]:
     return errs
 
 
-def override_sets(doc: dict, rel: dict) -> list[str]:
-    """--set pairs that point every image at its pinned mirror."""
+def expected_pins(doc: dict, rel: dict) -> list[tuple[str, str]]:
+    """(values key path, expected value) for every image pin of a release."""
     arts = {a["id"]: a for a in doc["artifacts"]}
     pairs = []
     for ov in rel["image_overrides"]:
@@ -133,11 +137,26 @@ def override_sets(doc: dict, rel: dict) -> list[str]:
         s = ov["set"]
         if s.get("registry"):
             registry, _, path = repo.partition("/")
-            pairs += [f"{s['registry']}={registry}", f"{s['repository']}={path}"]
+            pairs += [(s["registry"], registry), (s["repository"], path)]
         else:
-            pairs.append(f"{s['repository']}={repo}")
-        pairs += [f"{s['tag']}={tag}", f"{s['digest']}={digest}"]
+            pairs.append((s["repository"], repo))
+        pairs += [(s["tag"], tag), (s["digest"], digest)]
     return pairs
+
+
+def inline_pin_errors(doc: dict, rel: dict) -> list[str]:
+    """Every recorded pin must be written, unchanged, in the committed values file."""
+    errs: list[str] = []
+    values = yaml.safe_load((ROOT / rel["values"]).read_text()) or {}
+    for path, want in expected_pins(doc, rel):
+        node = values
+        for key in path.split("."):
+            node = node.get(key) if isinstance(node, dict) else None
+        if node is None:
+            errs.append(f"{rel['release']}: {rel['values']} lacks inline pin {path} (want {want!r})")
+        elif str(node) != str(want):
+            errs.append(f"{rel['release']}: {rel['values']} {path}={node!r} != pinned {want!r}")
+    return errs
 
 
 # -------------------------------------------------------------------- charts
@@ -173,7 +192,7 @@ def helm_args(doc: dict, name: str) -> list[str]:
     ident = arts[rel["chart"]]["identity"]
     args = [str(chart_tgz(ident)), "--namespace", doc["monitoring"]["namespace"],
             "-f", str(ROOT / rel["values"])]
-    # Optional extra values layered on top (e.g. the S10 homework Grafana route):
+    # Optional extra values layered on top (e.g. the optional public-Grafana route):
     # MONITORING_EXTRA_VALUES_<RELEASE>=file[:file...]. They pass through the
     # same render check, so they cannot smuggle in an unapproved image.
     for extra in filter(None, os.environ.get(f"MONITORING_EXTRA_VALUES_{name.upper()}", "").split(":")):
@@ -181,8 +200,6 @@ def helm_args(doc: dict, name: str) -> list[str]:
         if not path.is_file():
             raise InventoryError(f"extra values file {extra!r} not found")
         args += ["-f", str(path)]
-    for p in override_sets(doc, rel):
-        args += ["--set", p]
     return args
 
 
@@ -241,8 +258,8 @@ def render(doc: dict, name: str, extra_sets: list[str] | None = None) -> str:
 
 
 def check_release(doc: dict, name: str, extra_sets=None, quiet=False) -> list[str]:
-    errs: list[str] = []
     rel = release_record(doc, name)
+    errs: list[str] = inline_pin_errors(doc, rel)
     arts = {a["id"]: a for a in doc["artifacts"]}
     approved = {}
     for ov in rel["image_overrides"]:

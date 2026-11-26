@@ -51,7 +51,7 @@ def main(argv: list[str] | None = None) -> int:
               f"(chunk_size {settings['chunk_size']}, overlap {settings['chunk_overlap']})")
         print(f"corpus_hash: {provenance['corpus_hash']}  revision: {provenance['corpus_revision']}")
 
-        # 2. Refuse protected targets (aliases, S10 fixture) and apply the retry policy.
+        # 2. Refuse protected targets (aliases, S9 fixture) and apply the retry policy.
         qdrant = rag.Qdrant()
         state = rag.check_writable(qdrant, args.collection, settings["collection_prefix"])
         if state == "live":
