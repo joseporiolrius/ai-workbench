@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# S9 workbench chart deploy with a verifiable release receipt (WB-09).
+# S8 workbench chart deploy with a verifiable release receipt (WB-09).
 # Run FROM a clean exact-SHA release checkout (via scripts/with-release.sh):
 #   scripts/with-release.sh <sha> scripts/deploy.sh
 # It deploys the chart + my-values.yaml atomically and writes a receipt that

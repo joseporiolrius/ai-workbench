@@ -3,10 +3,22 @@
 All notable changes to the DBAI **ai-workbench** course project are documented
 here. This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [DBAI 26/27 numbering] - 2026-11-26
+
+### Changed
+- Session numbers follow decision-15 of the course: old S8–S13 are S7–S12; the midterm
+  and the final exam have no session number. Renumbered starters: `starter-s04-v1.2.1`,
+  `starter-s05-v1.2.1`, `starter-s06-v1.2.2`, then `starter-s07-v2.0.0`,
+  `starter-s08-v2.0.0`, `starter-s09-v2.0.0` and `starter-s11-v2.0.0`.
+- `infra/cloud-init.yaml` (comments only) has a new sha256, byte-identical to the
+  containers bootstrap of ec2-console v1.16.2 (`infra/MODULE_PROVENANCE.md`).
+- The chart keeps its version: only `Chart.yaml` `description` and `values.yaml` comments
+  changed, no template changed. Starter notes drop the history of the retired tags.
+
 ## [starter v1.2.0] - 2026-09-25
 
 ### Fixed
-- S9 chart **0.2.1**: `models.json` in pi's schema, a writable `emptyDir` pi config dir, and
+- S8 chart **0.2.1**: `models.json` in pi's schema, a writable `emptyDir` pi config dir, and
   `/api/health` probes (chart 0.2.0's UI chat could not reply).
 - `pi-config/models.json` now uses the schema of the pinned pi agent SDK (0.85.1):
   `providers.course {baseUrl, api: openai-completions, apiKey: "$COURSE_VIRTUAL_KEY",
@@ -32,7 +44,7 @@ adoption increment** (RECOVERY-03).
     template (`sha256 137bb7d5…`).
   - `modules/workspace/` — pinned shared module (RECOVERY-01) vendored verbatim
     from `oriolrius/ec2-console @ 78281ae`; `k3s_enabled` intentionally absent
-    (pre-S8 interface).
+    (pre-S7 interface).
   - `.terraform.lock.hcl` — pinned provider lock (`hashicorp/aws` 5.100.0).
   - `terraform.tfvars.example`, `backend.hcl.example` — non-secret inputs and
     backend schema to copy from the controller.

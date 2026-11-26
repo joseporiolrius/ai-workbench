@@ -1,6 +1,6 @@
 # Security note: the workbench is never public without authentication
 
-Read this before Session 9. It explains one rule of the course:
+Read this before Session 8. It explains one rule of the course:
 **pi-web-ui must not be reachable from the internet unless HTTPS and basic-auth are in front of it.**
 
 ## What the application can do
@@ -27,7 +27,7 @@ endpoint soon after ports 80 and 443 open, and bots try every login form they fi
 
 ## The rules
 
-1. **Private by default.** Until Session 9 Lab B, reach the workbench only through an SSH
+1. **Private by default.** Until Session 8 Lab B, reach the workbench only through an SSH
    tunnel (Compose, port 8787) or `kubectl port-forward` (the Helm release). Do not open
    ports 8787 or 6333 in the security group.
 2. **The lock exists before the door.** Create the `workbench-basic-auth` Secret while the
@@ -45,5 +45,5 @@ endpoint soon after ports 80 and 443 open, and bots try every login form they fi
 
 ## If you think the workbench was open
 
-Tell the professor. Rotate the basic-auth password (Session 9 homework 2) and ask for a new
+Tell the professor. Rotate the basic-auth password (Session 8 homework 2) and ask for a new
 course key. Read the AWS cost page of your sandbox for unexpected usage.
