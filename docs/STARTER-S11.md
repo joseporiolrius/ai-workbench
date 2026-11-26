@@ -1,15 +1,15 @@
-# S11 starter increment — `starter-s11-v2.0.1`
+# S11 starter increment — `starter-s11-v2.0.2`
 
-**Ref:** `starter-s11-v2.0.1` (annotated tag, descendant of `starter-s09-v2.0.0`). It carries the
+**Ref:** `starter-s11-v2.0.2` (annotated tag, descendant of `starter-s09-v2.0.0`). It carries the
 DBAI 26/27 session numbers (decision-15). Immutable: fixes ship as a new tag, never by moving this one.
 
 ## Import
 
-Import the current tag, `starter-s11-v2.0.1`, one command per line:
+Import the current tag, `starter-s11-v2.0.2`, one command per line:
 
 ```bash
 git fetch upstream --tags
-git merge starter-s11-v2.0.1 -m "chore: import S11 starter"
+git merge starter-s11-v2.0.2 -m "chore: import S11 starter"
 git push origin main
 ```
 
@@ -36,7 +36,7 @@ when you promote an evaluated candidate (manual mode) or a `deploy-*` release pa
 
 | Path | What |
 |---|---|
-| `docs/study-guides/session-01..12-*.md`, `docs/CORPUS.md` | the versioned corpus (12 guides, 162 chunks, corpus hash `f147e899…`) and its rules |
+| `docs/study-guides/session-01..11-*.md` + `midterm-exam.md`, `docs/CORPUS.md` | the versioned corpus (12 guides, 162 chunks, corpus hash `f147e899…`) and its rules |
 | `evals/golden_set.yaml`, `evals/test_retrieval.py`, `evals/conftest.py`, `evals/QUALIFICATION.md` | the ten professor questions, the hit@3 ≥ 0.8 gate, the qualification record |
 | `ingestion/` (`ingest.py`, `search.py`, `rag.py`, `corpus.py`, tests, `pyproject.toml`, `uv.lock`, `.python-version`, `Dockerfile`, `entrypoint.sh`, `IMAGE.md`, `README.md`) | readable, locked ingestion/search; source of the pinned ingestion image |
 | `rag-settings.yaml` | chunking and the **ingestion** alias (`course-embed`) |

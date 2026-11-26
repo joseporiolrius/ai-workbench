@@ -3,6 +3,13 @@
 All notable changes to the DBAI **ai-workbench** course project are documented
 here. This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [starter-s11-v2.0.2] - 2026-11-26
+
+### Fixed
+- `docs/RAG_RELEASE.md` budgets 162 chunks; its incident notes mark the counts measured
+  before decision-15. `docs/STARTER-S11.md` lists the guides as `session-01..11` plus
+  `midterm-exam.md`. No corpus, code or chart change.
+
 ## [starter-s11-v2.0.1] - 2026-11-26
 
 ### Fixed

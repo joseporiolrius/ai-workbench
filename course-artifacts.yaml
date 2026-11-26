@@ -315,7 +315,7 @@ artifacts:
         artifact_revision: "sha256:9ffe55ae68afa5b0a04955b187fc6bf101df728ab2b074ca5b74fbb3d02a0d70"
         scenario: "course VM (ec2-console operations profile, t3.large eu-west-1, k3s v1.30.5+k3s1 containerd 1.7.21) pulls the public image by digest and runs it as a Pod with the exact-checkout ConfigMap bundle against workbench-qdrant + workbench-keys Secret"
         command_or_interaction: "kubectl apply -f bundle-pod.json (ConfigMap ingest-smoke-<sha12> + Pod); kubectl logs; crictl inspecti"
-        observed_result: "pull OK linux/amd64 (69.6 MB); Pod Succeeded exit 0; same lock sha256 6f4844cb; 163 points, corpus 8626868a (= workstation), revision fcf13de; candidate evaluated hit@3 10/10 PASS"
+        observed_result: "pull OK linux/amd64 (69.6 MB); Pod Succeeded exit 0; same lock sha256 6f4844cb; 163 points, corpus 8626868a before decision-15 (= workstation), revision fcf13de; candidate evaluated hit@3 10/10 PASS"
         time_utc: "2026-09-24T20:18:00Z"
         limitation: "amd64 only (course VMs are x86_64 t3); the RAG-02 Job template/helper is M10"
   - id: retrieval-extension-search-docs

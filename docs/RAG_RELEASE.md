@@ -24,8 +24,8 @@ by a release. Monitoring probe credentials remain in their existing Kubernetes S
 
 Instructor staging rehearsal may explicitly set `CURL_CA_BUNDLE` to the official staging roots;
 this does not qualify browser public trust. Never use `curl -k` or a global TLS verification bypass.
-Before a live rehearsal, budget the embedding calls (currently163 chunks,3 consistency checks,
-and10 evaluation queries) and the agent smoke against the actual key and shared upstream limits.
+Before a live rehearsal, budget the embedding calls (currently 162 chunks, 3 consistency checks,
+and 10 evaluation queries) and the agent smoke against the actual key and shared upstream limits.
 Do not start a run that cannot fit its deadline or available quota. For bounded qualification,
 set `RAG_QUALIFICATION_BUDGET` and `RAG_QUALIFICATION_INTERVAL_SECONDS` to the approved
 per-process call cap and minimum start interval. This switches embeddings to serial execution
@@ -427,7 +427,7 @@ deploy          scripts/with-release.sh "$RELEASE_SHA" scripts/deploy.sh        
 - **Rerunning an old tag** (re-run its workflow run) uses that tag's original SHA: its source,
   its helpers and its candidate `study_guides_<old-SHA>`. It deploys that old release again. Your
   editing checkout on the VM is never reset. Rehearsed: a re-run of an earlier tag redeployed its
-  163-point corpus. Re-running the latest tag then restored the FAQ release.
+  163-point corpus (before decision-15). Re-running the latest tag then restored the FAQ release.
 - **A complete skeleton.** Start from your Session 8 job and keep its pinned action and its
   host-key `fingerprint:` line (your VM's value, from Session 8). The VM fetches `origin` itself,
   so it needs read access to your repository, as in Session 8:
@@ -543,7 +543,7 @@ touching the live collection.
    (`docs/CORPUS.md`). Release again and show the gate green on the expanded set.
 
 > **Gateway finding (2026-09-25).** The course gateway returned **batched** embeddings in the wrong
-> order when a batch mixed cached and new texts. After the FAQ release, 10 of 165 live vectors
+> order when a batch mixed cached and new texts. After the FAQ release (before decision-15), 10 of 165 live vectors
 > belonged to neighbouring chunks, and the FAQ was unretrievable even though the gate was green.
 > Ingestion now sends **one text per request**, 4 in parallel, retries rate limits, and
 > re-embeds 3 random chunks before writing anything. The fixed release had 0 of 165 misaligned
